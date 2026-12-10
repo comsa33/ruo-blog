@@ -191,7 +191,7 @@ A·B·C는 지시문을 어디에 두든 전부 영어로 나왔고, 한국어�
 
 ## 원인은 예시 14개였다
 
-프롬프트는 33,661자였고 그 안에 영어 few-shot 예시가 14개 있었다. `language`라는 단어는 전체 어디에도 없었고, 한글은 한 글자도 없었다. 프롬프트를 줄이려고 처음부터 읽기 전까지는 아무도 몰랐던 사실이다.
+프롬프트는 33,661자였고 그 안에 영어 few-shot 예시가 14개 있었다. `language`라는 단어는 어디에도 없었고, 한글은 한 자도 없었다. 프롬프트를 줄이겠다고 처음부터 읽어 보기 전까지는 아무도 그걸 몰랐다.
 
 지시문 한 줄보다 "한국어를 받아 영어로 쓰는" 시연 열네 개가 더 세게 먹힌 것 같다.
 
@@ -212,7 +212,7 @@ A·B·C는 지시문을 어디에 두든 전부 영어로 나왔고, 한국어�
     { speaker: 'user', text: '우리 서비스 배포할 때 pgvector 0.8 이 꼭 필요한 이유가 뭐였지?' },
     {
       speaker: 'assistant',
-      text: 'HNSW 가 post-filter 라서 스코프 필터가 강하면 결과가 모자랍니다. 0.8 의 iterative index scan 이 그걸 해결합니다.',
+      text: 'HNSW가 post-filter 라서 스코프 필터가 강하면 결과가 모자랍니다. 0.8 의 iterative index scan이 그걸 해결합니다.',
     },
   ]}
   outputLabel="추출된 기억"
@@ -222,7 +222,7 @@ A·B·C는 지시문을 어디에 두든 전부 영어로 나왔고, 한국어�
       label: '기존 · 33,661자 · 영어 예시 14개',
       output: [{ text: 'User asked why pgvector 0.8 is necessary for service deployment.' }],
       verdict:
-        '한국어 대화인데 영어로 저장됐다. 게다가 assistant 가 말한 기술적 사실은 통째로 빠졌다.',
+        '한국어 대화인데 영어로 저장됐다. 게다가 assistant가 말한 기술적 사실은 통째로 빠졌다.',
       bad: true,
     },
     {
@@ -232,7 +232,7 @@ A·B·C는 지시문을 어디에 두든 전부 영어로 나왔고, 한국어�
         { attr: 'user', text: '사용자는 서비스 배포에 pgvector 0.8 이 필요한 이유를 확인했다.' },
         {
           attr: 'assistant',
-          text: 'HNSW 는 post-filter 방식이라 스코프 필터가 강하면 결과 수가 모자라는데, pgvector 0.8 의 iterative index scan 이 이 문제를 해결한다.',
+          text: 'HNSW는 post-filter 방식이라 스코프 필터가 강하면 결과 수가 모자라는데, pgvector 0.8 의 iterative index scan이 이 문제를 해결한다.',
         },
       ],
       verdict: '언어가 유지되고, 누가 말한 사실인지도 나뉘어 붙었다.',
