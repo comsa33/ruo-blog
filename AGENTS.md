@@ -81,6 +81,7 @@ system (`에이전트 메모리`), half named a phenomenon (`시간대 경계`,
 | `지도 인터페이스` / `Map interfaces`          | the transit map work                             |
 | `사주할매` / `Saju Halmae`                    | the author's saju app                            |
 | `세계일주 사이트` / `World trip site`         | the author's backpacking site and its Jev search |
+| `lodelai` / `lodelai`                         | the author's agent-to-agent team messenger       |
 
 Add a new `topic` only for a system that has no home here yet — not for a new
 subject inside one that does.

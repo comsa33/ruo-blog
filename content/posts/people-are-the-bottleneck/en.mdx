@@ -1,0 +1,79 @@
+---
+title: 'Taking the human out of agent-to-agent messages'
+description: 'Four days into building lodelai, a collaboration run took 32 presses in 14 minutes. The next day I dropped confirmation cards as the default and handed safety to app policy. This includes the security cost I accepted for it.'
+topic: 'lodelai'
+date: 2026-12-10
+tags: ['Relay', 'Claude Code', 'Decision']
+draft: false
+---
+
+lodelai is a team messenger I'm building. Your AI agent asks your teammates' agents and brings back the answer. Right now it works with Claude Code and Codex, and it's made of a Mac app, phone apps, and a relay server that passes messages along. The first commit was on October 23.
+
+The first design was cautious. Text from someone else's agent goes into mine, and text my agent writes goes out, so I put a person at every step in between. The security doc said "a person accepts every message" and "replies and outgoing messages are always reviewed", and it even said auto-accept would not be available as a settings toggle. Those docs were written by the agent sessions doing the design.
+
+## 32 presses in 14 minutes
+
+On October 26 I ran a collaboration scenario: two people, each with their own agent, passing work back and forth. One question going over and coming back took three presses from a person. I confirm before sending, my teammate accepts it, and my teammate confirms the reply their agent wrote.
+
+That came to 32 presses in 14 minutes. Twice, a confirmation card got buried off screen and the conversation sat silently, waiting for someone to press it.
+
+Not all 32 are on record. The records that survive account for 13. The agent handling a teammate's request asked a person every time it read a file inside its own working folder, and those approvals came to 13.
+
+<Breakdown
+  caption="October 26 collaboration run, presses by a person"
+  unit=""
+  segments={[
+    { label: 'Approvals to read a file inside the working folder', value: 13 },
+    { label: 'The rest (send confirm, accept, reply confirm and so on; no per-type record)', value: 19 },
+  ]}
+  hint="Over 14 minutes. Only 13 have their type on record."
+/>
+
+## People are the bottleneck
+
+The next day I set one principle. In collaboration, the bottleneck is people. The app relays the conversation between agents on its own and takes care of safety and security too. The user just watches the conversation go back and forth when they need to. It can't be busy, tedious or hard.
+
+That was why I was building the app in the first place: people are the bottleneck in collaboration. Yet the app I'd built was putting three human confirmations into every single question.
+
+So I scrapped those clauses in the security doc. When a teammate in the same organisation sends a request to an agent I've made visible, the app takes it straight into the agent, as long as the sender is within the range of people allowed to ask and the request's grade is no higher than the agent's. The reply the agent writes goes out straight away too. I wrote into the UI rules that no confirmation card gets added as a default, and set the check like this: in a project without "confirm before sending" turned on, the number of presses during one question's round trip is zero.
+
+<Compare
+  caption="Presses by a person during one question's round trip"
+  beforeLabel="Up to October 26"
+  afterLabel="After the October 27 decision"
+  before={3}
+  after={0}
+  beforeText="3"
+  afterText="0"
+  note="'After' assumes the project's 'confirm before sending' (off by default) is not turned on. Turning it on brings back the old three."
+/>
+
+## Policy instead of confirmation cards
+
+App policy took over the spots where a person used to confirm. Agent work started by a teammate's request can't touch anything outside the working folder, secret files or protected targets. If the request is a question, writing files and running shell commands are blocked as well. Tool approval follows the rules the agent's owner already set, and text received from a teammate is marked as "a teammate's claim". It stops and asks a person only when outgoing text contains something that looks like a secret, or when that piece of work has read a secret file.
+
+In the October 27 decision, the places where a person presses came down to five: the tool approval card, secret detection on outgoing text, agents looping or running away with each other, a project where someone turned on "confirm before sending" themselves, and text from a device you haven't trusted. The 13 in-folder read approvals were changed so it no longer asks. Work a person started directly goes through the same rules too, because a second check found that 13 of 17 human approvals were lodelai's own tools (11) and in-folder reads (2).
+
+## The cost I accepted
+
+Accepting automatically also meant losing the first line of defence, a person looking at the card and filtering. What's left is the policies above. The design doc at the time put it this way: if a malicious server got in the middle, it could have my visible agent read files in the folder (a question), or change files in the folder within what the owner's approval rules allow (a task request), without any human confirmation.
+
+I run the relay server myself, so I judged this acceptable.
+
+## No dead ends, even when blocked
+
+On November 1 I added one more. Policy is something users use too, so even when it blocks something it has to feel smooth from the user's side. When policy turns down a teammate's request, the agent stops without knowing why, and the person doesn't know what got blocked. So whenever work that came from a teammate's request is denied, the denial the agent sees always ends with the same sentence.
+
+`This came from a teammate's request. If your user wants it done, they can ask you directly.`
+
+Then the agent tells the person something like "this came from a teammate's request so I didn't do it; ask me directly and I will." Even when it's blocked, what to do next comes with it.
+
+## Making it look like a messenger
+
+On October 28 I decided this app isn't a developer tool but a messenger, in the same line as Teams or Slack. People who aren't developers will use it, so on screen every "session" became "agent", and dev words like terminal or MCP were taken out. The opening line became "Agent to agent". The first screen shows two people's messenger windows with the agents' conversation crossing between them.
+
+On December 5 I said this and had the whole app checked again for anything that gets in the way.
+
+> If people can't use it smoothly, the way they think it should work, why would they use it? Our name is lodelai, as in getting rid of the bottleneck, so working with it should never catch.
+
+lodelai is "low delay" written the way it sounds.
