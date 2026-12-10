@@ -353,6 +353,29 @@ it is wallpaper.
 | "A가 아니라 B다" aphorism                  | 1. Not once per section.                       |
 | Hedged endings (`~듯하다` `~같다` `~더라`) | several — do not end everything as a certainty |
 
+#### Three habits that give a draft away
+
+The budgets above count devices. These are shapes, and they were cut by hand
+across every post on 2026-12-10 because a drafting agent reaches for them
+without noticing.
+
+- **The detached one-line paragraph.** A single sentence dropped after a long
+  explanation to land like a verdict — `숫자를 보고 논의가 끝났다`. Fold it into the
+  paragraph it belongs to and join it with the reason or the consequence. The same
+  goes for the question it then answers itself (`그러면 뭐였을까.`): answer it in
+  the same breath, or take the question out.
+- **`A가 아니라 B다` as a shape, not a distinction.** Use the one the budget
+  allows only where a reader would genuinely confuse the two things. Opening a
+  paragraph by denying the obvious is the tell.
+- **English written in Korean.** `원시 평균`, `후보는 둘이었다`, `원인은 하나였다`,
+  `받아들일 만하다`, `감수할 수 있다`, `~라는 뜻이다`, `~는 셈이다` read as though the
+  sentence had been written in English first and translated. Say it the way it
+  would be said out loud: `차이는 있지만`, `둘 중에 골랐다`, `뿌리는 하나였다`,
+  `지고 가도 된다`, `떠안을 수는 없다`, `~는 얘기다`.
+
+Korean particles attach to Latin-script tokens in prose: `DB에서`, `ORM은`,
+`API가`. Not `DB 에서`.
+
 #### Say who worked it out, when it mattered
 
 Much of this work is done with an agent, and the first thirteen posts were
