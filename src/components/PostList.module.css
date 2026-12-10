@@ -439,6 +439,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* On a phone the date column took a third of the row for one short line,
+   and the title and summary wrapped in what was left. Below 640px the date
+   sits on the topic line instead, and the text gets the whole row. */
+@media (max-width: 640px) {
+  .row {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meta {
+    position: absolute;
+    top: 18px;
+    right: 12px;
+    line-height: 1;
+  }
+}
+
 .empty {
   padding: 28px 0;
   font-size: 14px;
