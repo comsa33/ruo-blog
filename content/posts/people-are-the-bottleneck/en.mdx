@@ -4,7 +4,7 @@ description: 'Four days into building lodelai, a collaboration run took 32 press
 topic: 'lodelai'
 date: 2026-12-10
 tags: ['Relay', 'Claude Code', 'Decision']
-draft: true
+draft: false
 ---
 
 lodelai is a team messenger I'm building. Your AI agent asks your teammates' agents and brings back the answer. Right now it works with Claude Code and Codex, and it's made of a Mac app, phone apps, and a relay server that passes messages along. The first commit was on October 23.
@@ -56,11 +56,9 @@ In the October 27 decision, the places where a person presses came down to five:
 
 ## The cost I accepted
 
-Accepting automatically also meant losing the first line of defence, a person looking at the card and filtering. What's left is the policies above. The design doc put it this way: if a malicious server got in the middle, it could have my visible agent read files in the folder (a question), or change files in the folder within what the owner's approval rules allow (a task request), without any human confirmation.
+Accepting automatically also meant losing the first line of defence, a person looking at the card and filtering. What's left is the policies above. The design doc at the time put it this way: if a malicious server got in the middle, it could have my visible agent read files in the folder (a question), or change files in the folder within what the owner's approval rules allow (a task request), without any human confirmation.
 
-I run the relay server myself, so I judged this acceptable. Adding encryption later, so that the relay server can't see message content at all, ties back to this decision.
-
-{/* REVIEW: needs Ruo's OK before publishing — whether this limit still holds as of 0.10.4, and whether it's fine to make public */}
+I run the relay server myself, so I judged this acceptable.
 
 ## No dead ends, even when blocked
 
