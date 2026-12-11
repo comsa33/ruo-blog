@@ -4,7 +4,7 @@ description: 'Claude Code sessions split into a lead, design, development, UI de
 topic: 'lodelai'
 date: 2026-12-11
 tags: ['Operations', 'Claude Code', 'Decision']
-draft: true
+draft: false
 ---
 
 I don't write lodelai's code myself. Several Claude Code sessions split the roles between them, and I set the direction and look at the results.
@@ -48,19 +48,13 @@ The Actions allowance wasn't the only problem. A session rereads its whole conve
 
 I set a few things that day. CI doesn't run on GitHub Actions; all checks and builds run locally. PRs are per large feature: work builds up on one branch until the feature meets its done criteria, and one PR goes up at the end. Bug fixes or a few lines of docs found along the way go into the feature PR in progress. That still didn't bring the number down enough, so sessions had to ask the lead "this feature is done, can I open the PR?" first. A PR opened without that gets closed, not merged.
 
-The next day, 40 of the 190 merged PRs turned out to be handoff-doc PRs. The lead had told sessions to open a PR for the handoff file they leave before being cleared. I said this:
-
-> Stop opening PRs like crazy, batch them, it's a waste of tokens, is this really the standard?
-
-Handoff files moved to a folder outside git. It's the same Mac, so every session can read them right away, and there's no reason for a PR.
+The next day, 40 of the 190 merged PRs turned out to be handoff-doc PRs. The lead had told sessions to open a PR for the handoff file they leave before being cleared. I told them to stop firing off PRs and batch them instead, that it was a waste of tokens, and asked whether this was really the standard. Handoff files moved to a folder outside git. It's the same Mac, so every session can read them right away, and there's no reason for a PR.
 
 Messages got cut back for the same reason. Sessions write to the lead only when a decision is needed or they're blocking another session; no "merged" or "started" reports. The lead checks with `gh` directly. One reviewer by default, two only for PRs touching security or the protocol contract.
 
 ## Before it reaches me
 
-On October 24, sessions kept asking me to check things in the app every time they built a few features. A Korean input fix they said was done was still broken when I tried it.
-
-> I told you to operate it yourselves and check, why do you keep making me do it.. build it properly and then have me look
+On October 24, sessions kept asking me to check things in the app every time they built a few features. A Korean input fix they said was done was still broken when I tried it. I asked why they kept making me check when I'd told them to operate it themselves, and said to build it properly first and then show me.
 
 That's how the screen check role came about. It passes the whole checklist by operating the real app, and only then tells me "it's done, take a look". The order changed the same day too. Screen and feature planning gets finished first, development happens in two or three large batches against it, and I only see one candidate that has passed screen check. I'd been looking at piecemeal builds all day and pointed out dozens of things, and I couldn't keep track of what had changed when.
 
@@ -68,11 +62,11 @@ This rule still slips sometimes. On November 14 I got a report that a phone scre
 
 ## Operational calls go to the lead
 
-On the evening of October 27, a session asked me whether to continue a test. The lead had already told it "send the results as soon as they come". I said, "why are you asking me, ask the lead." Since then the lead makes operational calls like test order and when to clean up, and what reaches me is only what I alone can do: keychain passwords, logins, work blocked on permissions.
+On the evening of October 27, a session asked me whether to continue a test. The lead had already told it "send the results as soon as they come". I asked why it was asking me and told it to ask the lead. Since then the lead makes operational calls like test order and when to clean up, and what reaches me is only what I alone can do: keychain passwords, logins, work blocked on permissions.
 
 The same evening, nobody was working. A fix had been pushed, but the lead hadn't handed the next build to anyone, and every session sat idle for 51 minutes. Since then the lead hands the next job over as soon as each report comes in, and a session waiting on earlier work starts the next job on top of the earlier branch. A session can look busy when its background build has actually finished and it never woke up, so while waiting on long jobs the lead checks the last timestamp on the screen about every 30 minutes.
 
-On November 2 the lead passed on a report with the item codes sessions use among themselves. "What's Y, how am I supposed to know?" Sessions can use codes with each other, but anything that comes to me says in plain words which feature it is.
+On November 2 the lead passed on a report with the item codes sessions use among themselves, and I asked how I was supposed to know what those meant. Sessions can use codes with each other, but anything that comes to me says in plain words which feature it is.
 
 ## Keeping my words verbatim
 
