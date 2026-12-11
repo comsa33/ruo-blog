@@ -1,0 +1,92 @@
+---
+title: 'The first six weeks with an agent authoring and execution engine I took over'
+description: 'I took over an engine where ten concurrent users meant a 57-second page load. In two days run throughput went from 5.85 to 42 TPS; then came fixing a failure from a client site and resetting what the product was. A record of six weeks.'
+topic: 'Agent authoring engine'
+date: 2026-12-11
+tags: ['Performance', 'Locust', 'Design']
+draft: true
+---
+
+The company's agent platform has an authoring and execution engine where you build agents as a graph and run them. It was made from the code of an open-source LLM app platform, and it ships to clients too. I joined it as the backend developer on October 26. The reason was that it had a lot of problems and the original owner couldn't handle it alone. My first task was to make the engine lighter, and on December 11 the original owner handed it over completely and stepped away.
+
+## When I took it over
+
+There's a measurement from October 23, three days before I joined. It had several users call, at the same time, the 18 APIs the editor calls when it opens. With 5 users the page load had a median of 20.6 seconds; with 10 it was 56.8 seconds, with 13 500 errors. The logs kept repeating that the DB connection pool had run out, while the API server still had CPU to spare. Around the same time, meeting notes have one line about preventing a repeat of an outage during a client hands-on session. Whether the two were the same incident isn't on record.
+
+The targets came on October 30. With one replica per pod: 50 TPS of engine run throughput, 40–50 concurrent users in the editor, and everything working normally under load. Solving it by adding pods was never an option.
+
+## Fix, rebuild, measure again
+
+The method was simple. Fix one bottleneck and open a PR, rebuild under the same tag and roll it out to the dev cluster, measure again under the same conditions with Locust, and add a row to the comparison table. I kept that loop short. The target was a simple graph with only start, LLM and answer nodes, called the way the platform actually calls the engine.
+
+The first measurement on October 30 gave 5.85 TPS with 32 users. The next day, with the same harness, it was 42.07 TPS with 384 users and 0% errors.
+
+<Compare
+  caption="Engine run throughput, same harness"
+  beforeLabel="Oct 30 (32 users)"
+  afterLabel="Oct 31 (384 users)"
+  before={5.85}
+  after={42.07}
+  beforeText="5.85 TPS"
+  afterText="42.07 TPS"
+  note="One replica per pod, dev cluster. Above 42 TPS the external LLM quota ran out first."
+/>
+
+The editor was at p95 6.4 seconds with 25 users, and the API server's CPU maxed out at 19 requests a second. After rounds of fixing and measuring again, it handled 50 users at 84 requests a second, p95 1.5 seconds, zero errors. The user counts differ, so it isn't a before-and-after under identical conditions, but it's the same harness taking twice the users.
+
+What moved the numbers was cutting what a single run does. API SQL per run went from 14 statements to 9, and worker transactions from 16 to 13. The file retention trigger was taking 82% of PG statement time, so the lookups it did went from 553 per run to 45. Requests to the model gateway went from 2.2 per run to 0.7, and at 256 users PG CPU dropped from 3.06 cores to 1.53. The 9% of worker restarts and auth failures under load went to zero.
+
+This measurement didn't reach 50 TPS. Above 42 TPS, the external LLM quota ran out first. There are numbers measured again with a different model, but the conditions differ, so I don't mix them into this table.
+
+Those counts mustn't creep back up, so on November 1 the SQL statements, transactions and external calls per run were pinned as test budgets. The numbers live in one budget file, and a PR that exceeds them or touches a performance-protected path doesn't pass CI without an approval label. A PR that changes the run path states its SQL count before and after.
+
+## An engine, not a fork product
+
+While working on performance, I also had to decide what the engine was. The original platform came with its own login, members, workspaces, a marketplace and public web apps. The question was whether to keep all that and run it as a customized fork product, or absorb it into the platform as its authoring and execution engine.
+
+On October 28 I chose the engine. The original's user-facing features came out, and removing its own login put the source of users and permissions in one place, the platform. Login, permissions and model calls belong to platform services, and the engine only authors and runs. The paths left open to the outside were narrowed to an allowlist too.
+
+Supported app modes went from five to two (Agent, Chatflow). Apps that already existed couldn't break, so instead of deleting everything at once it went in order: hide from the list, refuse new imports, deal with the remaining apps, remove the code. Two modes are gone down to the code; the workflow mode's code stays while we look at whether it's needed for scheduled and batch use.
+
+## The AI assistant failed for everyone at a client
+
+On November 5 feedback came in that the AI assistant was erroring out for everyone in a client environment. The AI assistant is the feature in the editor that drafts an agent for you. The same code succeeded 9 times out of 10 on the dev cluster, so I suspected the environment rather than the code.
+
+The cause was a proxy that model calls went through. It cut calls at 120 seconds, and the long calls that build a draft couldn't finish within that. Model calls were changed to go direct, without the proxy.
+
+Along with that, I set the retry rules. A connection failure that never reached the model gets sent once more. A failure where the model may already have run, like a read timeout or a gateway 504, isn't sent again, because sending it again could mean paying twice for the same call.
+
+<Sequence
+  caption="Whether to resend a failed model call"
+  actors={['Engine', 'Model gateway', 'Model']}
+  steps={[
+    { from: 'Engine', to: 'Model gateway', label: 'Connection failure', note: 'The request never arrived. The model didn’t run, so it is sent once more.' },
+    { from: 'Engine', to: 'Model gateway', label: 'Request delivered', note: 'The request arrived.' },
+    { from: 'Model gateway', to: 'Model', label: 'Model runs', note: 'The model has started, and cost starts here.' },
+    { from: 'Model gateway', to: 'Engine', label: 'Read timeout · 504', note: 'The model may already have run. It is not resent; the failure is reported as is.' },
+  ]}
+/>
+
+## Where it was awkward to use
+
+In the editor, tracing sat empty for about 30 seconds during a run and only filled in all at once when the run ended. That became a live view of the nodes running now, and even if you open it late you see the node that's running. Pressing Stop used to leave a run as `running` while it kept going on the server; now Stop stops the server run too and records an end time.
+
+Picking a model worked three different ways depending on the screen: a shared dialog, a popover dropdown, and two dropdowns for provider and model. They became one shared picker. Nodes got a human-readable name as their main label instead of the variable key.
+
+## Training
+
+On November 25 I took the engine basics, LLM nodes and prompts at a training for client developers. It was planned as a two-and-a-half-hour afternoon lecture, and that morning I turned it into a five-hour hands-on session from 13:00 to 18:00. People followed along from the screen layout through templates, LLM nodes, web search and code execution, the AI assistant and tracking down errors, up to building and deploying a Q&A agent. Defects found during the session were collected as issue candidates.
+
+## Bringing the code editor into the product
+
+Agents in the engine use Python sandbox code alongside the graph. But to edit that code, users had to go out to a separate IDE server. On November 26 I flagged this as awkward: we build sandbox APIs inside the engine, yet editing lived on another server, so it didn't feel like one product.
+
+After design work, on December 7 I decided to keep the source of that code in the engine's DB. It used to live in a workspace folder on the IDE server, and publishing rewrote two folders, where a rollback could fail halfway. Because users left the engine, the engine also had no control over that screen's permissions, sessions or conflict handling. With the source in the engine, the graph and the code are read and written in the same transaction, and the execution runtime gets a bundle with a digest, so you can check that several pods received the same code. The next day the data files' source moved into the engine too.
+
+It shipped in the December 10 release. Editing, test calls and deploys now happen on one screen in the engine. The address the browser reaches and the user's auth session are down to one each. Test calls are made by the engine on the user's behalf, which removed a path that sent requests to an address outside the permission checks. `.env` files with secrets are left out of exports. The IDE server itself stays, since another product uses it, and the sandbox logs are still written there; the engine only changed the path it reads logs from to the execution runtime.
+
+## How the work got done
+
+The code was written by Claude Code sessions split into roles. A lead plus sessions for implementation, review, design, deploys, measurement and design work, with the session that writes kept separate from the one that reviews. The measurement loop above was run by the measurement session. I handled what to fix first, the design decisions above, sign-off, and the client side. Those decisions are recorded in the design decision log with me as the decider.
+
+Whether it can reach 50 TPS, I think we'll find out by measuring again under the same conditions once the LLM quota is raised.
