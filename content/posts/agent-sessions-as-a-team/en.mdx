@@ -1,0 +1,95 @@
+---
+title: 'How lodelai gets built by Claude Code sessions split into roles'
+description: 'Claude Code sessions split into a lead, design, development, UI design and QA build lodelai. A record of the working rules I set one at a time, starting from the 189 PRs that came in over the first two days.'
+topic: 'lodelai'
+date: 2026-12-11
+tags: ['Operations', 'Claude Code', 'Decision']
+draft: true
+---
+
+I don't write lodelai's code myself. Several Claude Code sessions split the roles between them, and I set the direction and look at the results.
+
+On October 23 I started with seven roles: a lead who handles priorities, assignment, GitHub issues and releases; technical design for the protocol and the security model; platform development for the core and packaging; backend for the relay server; frontend for the Mac app's screens; a designer for screen design and the brand; and QA for testing and release verification. I decided the roles wouldn't be fixed. When one is needed, a new session gets created, and a role whose work is done retires. Since then roles like screen check (operating the real app to verify things), design review, the phone app, the core and web docs have been added, and there are well over ten now.
+
+<Structure
+  nodes={[
+    { id: 'me', label: 'Me', sub: 'direction · final check', col: 0, row: 1, note: 'I answer when sessions ask for a decision, and I only look at candidates that have passed screen check.' },
+    { id: 'pm', label: 'Lead', sub: 'assign · issues · release', col: 1, row: 1, accent: true, note: 'Hands the next job over as soon as a report comes in. Operational calls are made by the lead, not me. The lead also ships releases.' },
+    { id: 'design', label: 'Tech design', sub: 'protocol · security', col: 2, row: 0, note: 'Writes design docs and decision records. Re-judges when another session’s verdict looks shaky.' },
+    { id: 'dev', label: 'Development', sub: 'core · backend · frontend · phone', col: 2, row: 1, note: 'One session per role. Each feature builds up on one branch until it meets its done criteria.' },
+    { id: 'ux', label: 'Designer', sub: 'screens · brand', col: 2, row: 2, note: 'Writes the spec and design boards. Design review judges them, and verdicts come back through the lead.' },
+    { id: 'qa', label: 'QA · screen check', sub: 'checks in the real app', col: 3, row: 1, note: 'Only shows me something after passing the checklist in the real app.' },
+  ]}
+  edges={[
+    { from: 'me', to: 'pm', label: 'decisions' },
+    { from: 'pm', to: 'design' },
+    { from: 'pm', to: 'dev' },
+    { from: 'pm', to: 'ux' },
+    { from: 'dev', to: 'qa', label: 'candidate' },
+    { from: 'qa', to: 'me', label: 'only what passed', dashed: true },
+  ]}
+  hint="Roles get added or retire as needed. This groups them as they are now."
+/>
+
+## 189 PRs in two days
+
+For the first two days each session cut its work into small pieces and opened PRs. October 22 and 23 brought 189 PRs, and 79 of them were under 60 lines. CI ran on every PR, and it used up 90% of the free GitHub Actions allowance.
+
+<Breakdown
+  caption="PRs opened on October 22–23"
+  unit=""
+  segments={[
+    { label: 'Under 60 lines', value: 79 },
+    { label: '60 lines or more', value: 110 },
+  ]}
+/>
+
+The Actions allowance wasn't the only problem. A session rereads its whole conversation every time it responds. One message wakes the session that receives it, and one PR wakes a reviewer who rereads its conversation. So the cost of a PR has almost nothing to do with its line count. A one-line PR still has the reviewer rereading everything.
+
+I set a few things that day. CI doesn't run on GitHub Actions; all checks and builds run locally. PRs are per large feature: work builds up on one branch until the feature meets its done criteria, and one PR goes up at the end. Bug fixes or a few lines of docs found along the way go into the feature PR in progress. That still didn't bring the number down enough, so sessions had to ask the lead "this feature is done, can I open the PR?" first. A PR opened without that gets closed, not merged.
+
+The next day, 40 of the 190 merged PRs turned out to be handoff-doc PRs. The lead had told sessions to open a PR for the handoff file they leave before being cleared. I said this:
+
+> Stop opening PRs like crazy, batch them, it's a waste of tokens, is this really the standard?
+
+Handoff files moved to a folder outside git. It's the same Mac, so every session can read them right away, and there's no reason for a PR.
+
+Messages got cut back for the same reason. Sessions write to the lead only when a decision is needed or they're blocking another session; no "merged" or "started" reports. The lead checks with `gh` directly. One reviewer by default, two only for PRs touching security or the protocol contract.
+
+## Before it reaches me
+
+On October 24, sessions kept asking me to check things in the app every time they built a few features. A Korean input fix they said was done was still broken when I tried it.
+
+> I told you to operate it yourselves and check, why do you keep making me do it.. build it properly and then have me look
+
+That's how the screen check role came about. It passes the whole checklist by operating the real app, and only then tells me "it's done, take a look". The order changed the same day too. Screen and feature planning gets finished first, development happens in two or three large batches against it, and I only see one candidate that has passed screen check. I'd been looking at piecemeal builds all day and pointed out dozens of things, and I couldn't keep track of what had changed when.
+
+This rule still slips sometimes. On November 14 I got a report that a phone screen was fixed, and it turned out only one screen on one device had been checked. Since then, a phone fix only counts as fixed after every screen on both devices has been captured and the lead has looked at them directly.
+
+## Operational calls go to the lead
+
+On the evening of October 27, a session asked me whether to continue a test. The lead had already told it "send the results as soon as they come". I said, "why are you asking me, ask the lead." Since then the lead makes operational calls like test order and when to clean up, and what reaches me is only what I alone can do: keychain passwords, logins, work blocked on permissions.
+
+The same evening, nobody was working. A fix had been pushed, but the lead hadn't handed the next build to anyone, and every session sat idle for 51 minutes. Since then the lead hands the next job over as soon as each report comes in, and a session waiting on earlier work starts the next job on top of the earlier branch. A session can look busy when its background build has actually finished and it never woke up, so while waiting on long jobs the lead checks the last timestamp on the screen about every 30 minutes.
+
+On November 2 the lead passed on a report with the item codes sessions use among themselves. "What's Y, how am I supposed to know?" Sessions can use codes with each other, but anything that comes to me says in plain words which feature it is.
+
+## Keeping my words verbatim
+
+When a session's context fills up, it writes a handoff file and gets cleared. The lead works the longest, so its handoff file grew to 115KB, and it was being summarised and carried over at every clear. Then it came out that several features I'd asked for were missing from the phone app. On the night of November 12 I said:
+
+> The problem is, as you work and time goes on, you drop things or twist them
+
+From that day, the lead appends every instruction and correction of mine to a table, verbatim, the moment it gets it, with the issue number and status in the next column. Summaries go only in that column, and the file is never shortened at handoff. Before shipping a version, the lead checks that every line tied to that version has been confirmed on a real device. The December 5 line I quoted in the previous post came from this table.
+
+## When usage ran high
+
+With more than ten sessions, usage ran high. Nearly all the tokens are cache reads from rereading conversations, so a big session that's busy multiplies it. On November 14 we used 75% of the five-hour allowance in under two hours. The lead suggested running fewer sessions at once or using smaller models, and I decided against both.
+
+> Lower the model and the quality drops... and if they stop they'll forget and never do it...
+
+Instead, sessions get woken less often, handoff files keep only a small current-work block at the top, and a session writes its handoff and gets cleared once its context passes a set level. The thresholds changed a few times; right now it's 30% for sessions that look at a lot of images, 40% for the rest and 50% for the lead. Big files are read only for the section needed, and screenshots are combined into one small sheet.
+
+Around then the lead was reading model assignment as "save it, use it only when needed". On November 15 I corrected that: "It's not about saving. What matters is using it properly when it's needed. Making the product's quality and completeness right is what matters." So work where judgement can split, like design verdicts or the cause of a hard defect, goes to the sessions on the best model, and narrow jobs with clear criteria, like analysing recording frames or matching logs, go to Codex. When Codex is given code, it's told which file to change and which neighbouring code to follow, and the Claude session for that area reviews the diff and brings it in line with our style before committing, so the code doesn't drift into Codex's style.
+
+Since the first commit on October 23, develop has about 1,450 commits, and the release notes run to 30 versions up to 0.10.3. While the sessions were producing those numbers, most of what I did was set rules like these, one line at a time.
