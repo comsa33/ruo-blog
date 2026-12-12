@@ -110,18 +110,20 @@ export function PostAxis({
     <div className={styles.root} aria-hidden>
       <div
         className={styles.axis}
+        data-axis
         onPointerMove={track}
         onPointerDown={track}
         onPointerLeave={leave}
         onClick={pick}
       >
         {model.weeks.map((x, i) => (
-          <span key={i} className={styles.week} style={{ left: `${x}%` }} />
+          <span key={i} data-week className={styles.week} style={{ left: `${x}%` }} />
         ))}
         {model.months.map((m) => (
           <span
             key={m.label}
             className={styles.month}
+            data-intro-fade
             data-quarter={m.quarter || undefined}
             style={{ left: `${m.x}%` }}
           >
@@ -139,7 +141,7 @@ export function PostAxis({
           />
         ))}
       </div>
-      <span className={styles.label} data-on={current ? '' : undefined}>
+      <span className={styles.label} data-intro-fade data-on={current ? '' : undefined}>
         {current
           ? `${current.date.replace(/-/g, '.')} · ${current.title}`
           : `${posts.length}${t.posts[lang]} · ${model.range} · ${t.axisHint[lang]}`}

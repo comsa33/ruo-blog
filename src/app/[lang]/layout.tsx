@@ -67,6 +67,22 @@ const themeScript = `
 })();
 `;
 
+/**
+ * Decide before first paint whether the index opens with the axis intro, so
+ * the page is never shown and then covered. See IntroLines.
+ */
+const introScript = `
+(function () {
+  try {
+    if (!/^\\/(ko|en)\\/?$/.test(location.pathname)) return;
+    if (location.search || location.hash) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (sessionStorage.getItem('intro')) return;
+    document.documentElement.dataset.intro = 'playing';
+  } catch (e) {}
+})();
+`;
+
 export default async function LangLayout({
   children,
   params,
@@ -81,6 +97,7 @@ export default async function LangLayout({
     <html lang={lang === 'ko' ? 'ko-KR' : 'en'} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link
           rel="stylesheet"

@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate } from '@/lib/date';
 import { TravelingDot } from './TravelingDot';
 import { PostAxis } from './PostAxis';
+import { IntroLines } from './IntroLines';
 import type { PostMeta } from '@/lib/posts';
 import { t, type Lang } from '@/lib/site';
 import styles from './PostList.module.css';
@@ -355,7 +356,8 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
   return (
     <div className={styles.root}>
       <TravelingDot mode="cursor" />
-      <div className="rise" style={{ '--i': 2 } as React.CSSProperties}>
+      <IntroLines />
+      <div className="rise" style={{ '--i': 2 } as React.CSSProperties} data-intro-axis>
         <PostAxis posts={posts} shown={shownSlugs} lang={lang} onPick={pick} />
       </div>
       <div className={`${styles.search} rise`} style={{ '--i': 3 } as React.CSSProperties}>
@@ -423,7 +425,7 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
         <ul ref={listRef} className={styles.list} onPointerLeave={hoverable ? hoverOff : undefined}>
           {groups.map((g) => (
             <li key={g.month} className={styles.group}>
-              <span className={styles.rail} aria-hidden>
+              <span className={styles.rail} data-intro-hold aria-hidden>
                 {g.month}
               </span>
               <ul className={styles.rows}>

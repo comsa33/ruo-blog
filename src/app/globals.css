@@ -334,3 +334,34 @@ article {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============ Index intro ============ */
+/* See IntroLines. While the axis intro plays the house entrance is held on its
+   first frame; it resumes, with its own delays, when the lines start landing. */
+html[data-intro='playing'] .rise {
+  animation-play-state: paused;
+}
+/* The canvas lands exactly on the axis, so the axis must not rise on top of it. */
+html[data-intro] [data-intro-axis] {
+  animation: none;
+}
+html[data-intro='playing'] [data-intro-axis],
+html[data-intro='landing'] [data-intro-axis] {
+  visibility: hidden;
+}
+/* Chrome outside the entrance (the month rail) waits with it. */
+[data-intro-hold] {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+html[data-intro='playing'] [data-intro-hold] {
+  opacity: 0;
+}
+/* Only the axis's words were not part of the drawing; they come in after it. */
+html[data-intro='done'] [data-intro-fade] {
+  animation: introFade var(--dur-slow) var(--ease-out) both;
+}
+@keyframes introFade {
+  from {
+    opacity: 0;
+  }
+}

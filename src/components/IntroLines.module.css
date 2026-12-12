@@ -1,0 +1,9 @@
+/* Over the whole first screen, under the header (z-index 50). Sized in
+   pixels by the component. */
+.canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  pointer-events: none;
+}
