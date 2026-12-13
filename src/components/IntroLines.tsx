@@ -204,7 +204,7 @@ export function IntroLines() {
         reel: 0.55 + rand() * 0.6,
         gravity: 300 + heavy * 1800,
         damping: 0.965 + rand() * 0.025,
-        width: 0.6 + heavy * 1.4,
+        width: 0.5 + heavy * 4.5,
         style: styles3[Math.floor(rand() * 3)],
         spin: rand() < 0.5 ? -1 : 1,
       };
@@ -212,7 +212,7 @@ export function IntroLines() {
     const endOf = (p: Pull) => p.start + p.flee + 0.1 + p.reel;
     const last = Math.max(...pulls.map(endOf));
     if (newest >= 0)
-      pulls[newest] = { ...pulls[newest], start: last - 1.0, flee: 0.3, haul: 0.55, reel: 0.7, width: 2.2, style: 'whirl' };
+      pulls[newest] = { ...pulls[newest], start: last - 1.0, flee: 0.3, haul: 0.55, reel: 0.7, width: 5, style: 'whirl' };
     /* The last thread in sets off a shockwave from the dot; the canvas stays
        until it has run out. */
     const T_END = Math.max(...pulls.map(endOf)) + 0.15 + 0.75;
@@ -341,7 +341,8 @@ export function IntroLines() {
           r.x[k] += vx + ax * DT * DT;
           r.y[k] += vy + ay * DT * DT;
         }
-        for (let it = 0; it < 8; it++) {
+        // Rubber, not string: the lengths give, so a hard yank stretches it.
+        for (let it = 0; it < 4; it++) {
           if (fed >= 0) for (let k = 0; k <= fed; k++) ((r.x[k] = gx), (r.y[k] = gy));
           for (let k = 0; k < n - 1; k++) {
             const pa = pinned(k);
@@ -350,7 +351,7 @@ export function IntroLines() {
             const ex = r.x[k + 1] - r.x[k];
             const ey = r.y[k + 1] - r.y[k];
             const d = Math.hypot(ex, ey) || 1e-6;
-            const diff = (d - rest) / d;
+            const diff = (0.45 * (d - rest)) / d;
             const wa = pa ? 0 : pb ? 1 : 0.5;
             const wb = pb ? 0 : pa ? 1 : 0.5;
             r.x[k] += ex * diff * wa;
@@ -370,6 +371,73 @@ export function IntroLines() {
         simT += DT;
         step(simT);
       }
+    };
+
+    /* A caught thread is drawn as a ribbon of rubber, not a line: where it is
+       stretched it thins to a hair, where it goes slack it swells, the faster
+       a stretch moves the thinner it gets, and as it twists its width turns
+       over along its length. */
+    const ribbon = (l: Line, p: Pull, r: Rope, pulled: number, t: number) => {
+      const rest = vLen / (n - 1);
+      // Everything already fed into the dot sits on one point: start there.
+      let k0 = 0;
+      while (k0 < n - 2 && r.x[k0 + 1] === r.x[k0] && r.y[k0 + 1] === r.y[k0]) k0++;
+      const m = n - k0;
+      if (m < 2) return;
+      const L: [number, number][] = [];
+      const Rr: [number, number][] = [];
+      for (let j = 0; j < m; j++) {
+        const k = k0 + j;
+        const a = Math.max(k0, k - 1);
+        const b = Math.min(n - 1, k + 1);
+        let tx = r.x[b] - r.x[a];
+        let ty = r.y[b] - r.y[a];
+        const tl = Math.hypot(tx, ty) || 1;
+        tx /= tl;
+        ty /= tl;
+        const len = tl / Math.max(1, b - a);
+        const stretch = rest / Math.max(0.5, len);
+        const speed = Math.hypot(r.x[k] - r.px[k], r.y[k] - r.py[k]) / DT;
+        const twist = Math.abs(Math.cos(j * 0.21 + t * (3 + p.width) * p.spin + p.width * 4));
+        const taper = Math.sin((Math.PI * (j + 0.5)) / m) ** 0.6;
+        const w =
+          lerp(1, p.width, pulled) *
+          Math.min(2.6, stretch ** 1.6) *
+          (1.5 / (1 + speed / 1500)) *
+          (0.2 + 0.8 * twist) *
+          (0.35 + 0.65 * taper);
+        const hw = Math.max(0.12, w / 2);
+        L.push([r.x[k] - ty * hw, r.y[k] + tx * hw]);
+        Rr.push([r.x[k] + ty * hw, r.y[k] - tx * hw]);
+      }
+      const side = (pts: [number, number][], first: boolean) => {
+        if (first) ctx.moveTo(pts[0][0], pts[0][1]);
+        else ctx.lineTo(pts[0][0], pts[0][1]);
+        for (let j = 1; j < pts.length - 1; j++) {
+          ctx.quadraticCurveTo(pts[j][0], pts[j][1], (pts[j][0] + pts[j + 1][0]) / 2, (pts[j][1] + pts[j + 1][1]) / 2);
+        }
+        const e = pts[pts.length - 1];
+        ctx.lineTo(e[0], e[1]);
+      };
+      ctx.beginPath();
+      side(L, true);
+      side(Rr.reverse(), false);
+      ctx.closePath();
+      // Ink at the free end, the accent where the dot has hold of it.
+      const g = ctx.createLinearGradient(r.x[n - 1], r.y[n - 1], r.x[k0], r.y[k0]);
+      g.addColorStop(0, l.color);
+      g.addColorStop(0.55, accent);
+      g.addColorStop(1, accent);
+      ctx.globalAlpha = pulled < 1 ? 1 : l.weak ? 0.8 : 1;
+      ctx.fillStyle = pulled < 1 ? l.color : g;
+      if (pulled < 1) {
+        ctx.globalAlpha = 1 - pulled;
+        ctx.fill();
+        ctx.fillStyle = g;
+        ctx.globalAlpha = pulled * (l.weak ? 0.8 : 1);
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
     };
 
     const draw = (t: number) => {
@@ -414,12 +482,8 @@ export function IntroLines() {
           }
         } else {
           pulled = ease(seg(t, p.start, p.start + 0.45));
-          // Through the midpoints, so the rope reads as one smooth curve.
-          ctx.moveTo(r.x[0], r.y[0]);
-          for (let k = 1; k < n - 1; k++) {
-            ctx.quadraticCurveTo(r.x[k], r.y[k], (r.x[k] + r.x[k + 1]) / 2, (r.y[k] + r.y[k + 1]) / 2);
-          }
-          ctx.lineTo(r.x[n - 1], r.y[n - 1]);
+          ribbon(l, p, r, pulled, t);
+          return;
         }
         ctx.lineWidth = lerp(1, p.width, pulled);
         ctx.lineCap = 'round';
