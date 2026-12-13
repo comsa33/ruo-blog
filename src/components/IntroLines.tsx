@@ -14,8 +14,9 @@ import styles from './IntroLines.module.css';
  * some flap like cloth, some just slither after their end; each has its own
  * weight and its own moment. Each line covers its own strip of the page, and
  * the strip opens as its thread goes. The dot takes every thread in with a
- * small beat. When the last one is in, the page is all there and the canvas
- * is taken away.
+ * small beat and a ripple, the threads leave silk trails, and the last one in
+ * sets off a shockwave. When it has run out, the page is all there and the
+ * canvas is taken away.
  *
  * Whether it plays is decided before first paint by the inline script in the
  * layout, which sets data-intro="playing" on <html>: index only, once per
@@ -96,6 +97,7 @@ type Rope = { x: Float32Array; y: Float32Array; px: Float32Array; py: Float32Arr
 
 export function IntroLines() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const veilRef = useRef<HTMLCanvasElement>(null);
   const [gone, setGone] = useState(false);
   // Rendered into <body>: an ancestor in the page holds a transform or filter,
   // which would make position: fixed relative to it rather than the viewport.
@@ -109,7 +111,11 @@ export function IntroLines() {
     const axis = document.querySelector<HTMLElement>('[data-intro-axis] [data-axis]');
     // display-p3, so the accent here is the same orange as the page's.
     const ctx = canvas?.getContext('2d', { colorSpace: 'display-p3' });
-    if (root.dataset.intro !== 'playing' || !canvas || !axis || !ctx) {
+    // The cover over the page lives on its own canvas, under the threads, so
+    // the threads can leave trails without smearing it.
+    const veil = veilRef.current;
+    const vctx = veil?.getContext('2d');
+    if (root.dataset.intro !== 'playing' || !canvas || !axis || !ctx || !veil || !vctx) {
       if (root.dataset.intro === 'playing') root.dataset.intro = 'done';
       setGone(true);
       return;
@@ -119,13 +125,16 @@ export function IntroLines() {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
     // In pixels, not 100vh: on phones (and some windows) 100vh is not the
     // visible height, and a stretched canvas would not cover the screen.
-    canvas.style.width = `${W}px`;
-    canvas.style.height = `${H}px`;
+    for (const c of [canvas, veil]) {
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
+      c.style.width = `${W}px`;
+      c.style.height = `${H}px`;
+    }
     ctx.scale(dpr, dpr);
+    vctx.scale(dpr, dpr);
 
     const top0 = parseFloat(cs.getPropertyValue('--header-h')) || 56;
     const bg = cs.getPropertyValue('--bg').trim();
@@ -184,8 +193,8 @@ export function IntroLines() {
       const heavy = rand() ** 2.5;
       // Off and away from the dot, each its own way.
       const mid = top0 + vLen * 0.5;
-      const ang = Math.atan2(mid - hy0, l.x - hx0) + (rand() - 0.5) * 1.2;
-      const speed = 500 + rand() * 900;
+      const ang = Math.atan2(mid - hy0, l.x - hx0) + (rand() - 0.5) * 0.8;
+      const speed = 380 + rand() * 620;
       return {
         start: T_PULL + rand() * 0.35 + (rand() < 0.25 ? rand() * 0.4 : 0),
         flee: 0.18 + rand() * 0.3,
@@ -195,7 +204,7 @@ export function IntroLines() {
         reel: 0.55 + rand() * 0.6,
         gravity: 300 + heavy * 1800,
         damping: 0.965 + rand() * 0.025,
-        width: 0.5 + heavy * 2.4,
+        width: 0.6 + heavy * 1.4,
         style: styles3[Math.floor(rand() * 3)],
         spin: rand() < 0.5 ? -1 : 1,
       };
@@ -203,8 +212,10 @@ export function IntroLines() {
     const endOf = (p: Pull) => p.start + p.flee + 0.1 + p.reel;
     const last = Math.max(...pulls.map(endOf));
     if (newest >= 0)
-      pulls[newest] = { ...pulls[newest], start: last - 1.0, flee: 0.3, haul: 0.55, reel: 0.7, width: 3, style: 'whirl' };
-    const T_END = Math.max(...pulls.map(endOf)) + 0.15;
+      pulls[newest] = { ...pulls[newest], start: last - 1.0, flee: 0.3, haul: 0.55, reel: 0.7, width: 2.2, style: 'whirl' };
+    /* The last thread in sets off a shockwave from the dot; the canvas stays
+       until it has run out. */
+    const T_END = Math.max(...pulls.map(endOf)) + 0.15 + 0.75;
 
     const n = Math.max(3, Math.ceil(vLen / SEG) + 1);
     const ropes: Rope[] = lines.map(() => ({
@@ -322,7 +333,7 @@ export function IntroLines() {
               ay += (dx / d) * sw;
             } else if (p.style === 'flutter') {
               // Flapping across its own length, like cloth in a draught.
-              const f = 2600 * Math.sin(t * 22 + k * 0.45 + p.spin * 3);
+              const f = 1500 * Math.sin(t * 9 + k * 0.16 + p.spin * 3);
               ax += (-dy / d) * f;
               ay += (dx / d) * f;
             }
@@ -363,21 +374,28 @@ export function IntroLines() {
 
     const draw = (t: number) => {
       simulate(t);
-      ctx.clearRect(0, 0, W, H);
+      // The threads fade rather than vanish from frame to frame: each leaves
+      // a short silk trail behind it.
+      ctx.globalCompositeOperation = 'destination-out';
+      // The field itself is drawn clean; trails only once the threads fly.
+      ctx.fillStyle = t < T_PULL ? '#000' : 'rgba(0, 0, 0, 0.28)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
 
       // The page, behind: each strip opens as its thread goes, and what is
       // left of the cover thins out towards the end.
-      ctx.fillStyle = bg;
+      vctx.clearRect(0, 0, W, H);
+      vctx.fillStyle = bg;
       const fade = 1 - ease(seg(t, T_PULL + 0.9, T_END - 0.2));
       lines.forEach((l, i) => {
         const p = pulls[i];
         const a = fade * (1 - ease(seg(t, p.start + 0.05, p.start + 0.6)));
         if (a <= 0.01) return;
         const [x0, x1] = strips[i];
-        ctx.globalAlpha = a;
-        ctx.fillRect(x0, top0, x1 - x0 + 0.5, vLen);
+        vctx.globalAlpha = a;
+        vctx.fillRect(x0, top0, x1 - x0 + 0.5, vLen);
       });
-      ctx.globalAlpha = 1;
+      vctx.globalAlpha = 1;
 
       lines.forEach((l, i) => {
         const p = pulls[i];
@@ -404,18 +422,48 @@ export function IntroLines() {
           ctx.lineTo(r.x[n - 1], r.y[n - 1]);
         }
         ctx.lineWidth = lerp(1, p.width, pulled);
+        ctx.lineCap = 'round';
         if (pulled < 1) {
           ctx.globalAlpha = 1 - pulled;
           ctx.strokeStyle = l.color;
           ctx.stroke();
         }
         if (pulled > 0) {
-          ctx.globalAlpha = pulled * (l.weak ? 0.7 : 1);
-          ctx.strokeStyle = accent;
+          // Ink at the free end, the accent where the dot has hold of it.
+          const g = ctx.createLinearGradient(r.x[n - 1], r.y[n - 1], r.x[0], r.y[0]);
+          g.addColorStop(0, l.color);
+          g.addColorStop(0.55, accent);
+          g.addColorStop(1, accent);
+          ctx.globalAlpha = pulled * (l.weak ? 0.75 : 1);
+          ctx.strokeStyle = g;
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
       });
+
+      // Each thread in sends a ripple out of the dot; the last, a shockwave.
+      {
+        const [hx, hy] = dot();
+        const allIn = ropes.every((r) => r.gone);
+        const lastAt = allIn ? Math.max(...beats.map((b) => b.at)) : Infinity;
+        for (const b of beats) {
+          const big = b.at === lastAt;
+          for (let ring = 0; ring < (big ? 3 : 1); ring++) {
+            const age = t - b.at - ring * 0.09;
+            const life = big ? 0.75 : 0.45;
+            if (age <= 0 || age >= life) continue;
+            const s = easeOut(age / life);
+            const reach = big ? Math.hypot(W, H) * 0.75 : 26 + b.k * 260;
+            ctx.beginPath();
+            ctx.arc(hx, hy, 4 + s * reach, 0, Math.PI * 2);
+            ctx.lineWidth = (big ? 1.6 : 0.8) * (1 - s) + 0.3;
+            ctx.globalAlpha = (1 - s) * (big ? 0.9 : 0.55);
+            ctx.strokeStyle = accent;
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
 
       // The dot gulps each thread as its end goes in, the heavier the harder.
       if (home) {
@@ -456,5 +504,11 @@ export function IntroLines() {
   }, [host]);
 
   if (gone || !host) return null;
-  return createPortal(<canvas ref={ref} className={styles.canvas} aria-hidden />, host);
+  return createPortal(
+    <>
+      <canvas ref={veilRef} className={styles.canvas} aria-hidden />
+      <canvas ref={ref} className={styles.canvas} aria-hidden />
+    </>,
+    host,
+  );
 }
