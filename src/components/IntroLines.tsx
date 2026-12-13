@@ -14,9 +14,8 @@ import styles from './IntroLines.module.css';
  * some flap like cloth, some just slither after their end; each has its own
  * weight and its own moment. Each line covers its own strip of the page, and
  * the strip opens as its thread goes. The dot takes every thread in with a
- * small beat and a ripple, the threads leave silk trails, and the last one in
- * sets off a shockwave. When it has run out, the page is all there and the
- * canvas is taken away.
+ * small beat, and the threads leave silk trails that fade once the last is in.
+ * Then the page is all there and the canvas is taken away.
  *
  * Whether it plays is decided before first paint by the inline script in the
  * layout, which sets data-intro="playing" on <html>: index only, once per
@@ -213,9 +212,9 @@ export function IntroLines() {
     const last = Math.max(...pulls.map(endOf));
     if (newest >= 0)
       pulls[newest] = { ...pulls[newest], start: last - 1.0, flee: 0.3, haul: 0.55, reel: 0.7, width: 5, style: 'whirl' };
-    /* The last thread in sets off a shockwave from the dot; the canvas stays
-       until it has run out. */
-    const T_END = Math.max(...pulls.map(endOf)) + 0.15 + 0.75;
+    /* After the last thread is in, what is left of the trails fades out
+       before the canvas is taken away. */
+    const T_END = Math.max(...pulls.map(endOf)) + 0.45;
 
     const n = Math.max(3, Math.ceil(vLen / SEG) + 1);
     const ropes: Rope[] = lines.map(() => ({
@@ -446,7 +445,7 @@ export function IntroLines() {
       // a short silk trail behind it.
       ctx.globalCompositeOperation = 'destination-out';
       // The field itself is drawn clean; trails only once the threads fly.
-      ctx.fillStyle = t < T_PULL ? '#000' : 'rgba(0, 0, 0, 0.28)';
+      ctx.fillStyle = t < T_PULL ? '#000' : `rgba(0, 0, 0, ${lerp(0.28, 0.6, seg(t, T_END - 0.45, T_END))})`;
       ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'source-over';
 
@@ -504,30 +503,6 @@ export function IntroLines() {
         }
         ctx.globalAlpha = 1;
       });
-
-      // Each thread in sends a ripple out of the dot; the last, a shockwave.
-      {
-        const [hx, hy] = dot();
-        const allIn = ropes.every((r) => r.gone);
-        const lastAt = allIn ? Math.max(...beats.map((b) => b.at)) : Infinity;
-        for (const b of beats) {
-          const big = b.at === lastAt;
-          for (let ring = 0; ring < (big ? 3 : 1); ring++) {
-            const age = t - b.at - ring * 0.09;
-            const life = big ? 0.75 : 0.45;
-            if (age <= 0 || age >= life) continue;
-            const s = easeOut(age / life);
-            const reach = big ? Math.hypot(W, H) * 0.75 : 26 + b.k * 260;
-            ctx.beginPath();
-            ctx.arc(hx, hy, 4 + s * reach, 0, Math.PI * 2);
-            ctx.lineWidth = (big ? 1.6 : 0.8) * (1 - s) + 0.3;
-            ctx.globalAlpha = (1 - s) * (big ? 0.9 : 0.55);
-            ctx.strokeStyle = accent;
-            ctx.stroke();
-          }
-        }
-        ctx.globalAlpha = 1;
-      }
 
       // The dot gulps each thread as its end goes in, the heavier the harder.
       if (home) {
