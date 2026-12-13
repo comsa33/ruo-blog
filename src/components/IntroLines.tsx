@@ -104,6 +104,9 @@ export function IntroLines() {
     const tickColor = cs.getPropertyValue('--ink').trim();
     const baseColor = cs.getPropertyValue('--line').trim();
     const accent = cs.getPropertyValue('--accent').trim();
+    // The brand dot in the header: the accent threads are pulled into it.
+    const home = document.querySelector<HTMLElement>('[data-dot-home]');
+    let pulsed = false;
     const weekEls = Array.from(axis.querySelectorAll('[data-week]'));
     const tickEls = Array.from(axis.querySelectorAll('[data-tick]'));
     /* Measured every frame, not once: the web fonts arrive while this runs and
@@ -155,6 +158,38 @@ export function IntroLines() {
       const lines = measure();
       const baseY = box.bottom - 0.5;
       ctx.clearRect(0, 0, W, H);
+      const hb = home?.getBoundingClientRect();
+      const hx = hb ? hb.left + hb.width / 2 : 0;
+      const hy = hb ? hb.top + hb.height / 2 : 0;
+      /* A thread from (ax, ay) into the brand dot: its head shoots up to the dot
+         along a slack curve, then the tail is reeled in after it. u runs 0 → 1. */
+      const thread = (ax: number, ay: number, u: number, width: number, alpha: number) => {
+        if (!hb || u <= 0 || u >= 1) return;
+        const head = easeOut(seg(u, 0, 0.45));
+        const tail = ease(seg(u, 0.3, 1));
+        if (head - tail < 0.002) return;
+        const d = Math.hypot(hx - ax, hy - ay);
+        // Slack at first, pulled taut as it is reeled in.
+        const sag = d * 0.22 * (1 - tail);
+        const cx = (ax + hx) / 2 + sag * 0.35;
+        const cyy = (ay + hy) / 2 + sag;
+        const at = (p: number): [number, number] => [
+          (1 - p) ** 2 * ax + 2 * (1 - p) * p * cx + p * p * hx,
+          (1 - p) ** 2 * ay + 2 * (1 - p) * p * cyy + p * p * hy,
+        ];
+        ctx.beginPath();
+        for (let k = 0; k <= 24; k++) {
+          const [px, py] = at(lerp(tail, head, k / 24));
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.lineWidth = width;
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = accent;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1;
+      };
       // The swell: in, once down the field, and out as the lines go back.
       const amp = easeOut(seg(t, 0.1, 0.55)) * (1 - ease(seg(t, T_BACK - 0.3, T_BACK + 0.5)));
       const cy = lerp(top0 - H * 0.25, H * 1.15, ease(seg(t, 0.05, T_BACK + 0.35)));
@@ -209,6 +244,8 @@ export function IntroLines() {
           ctx.stroke();
           ctx.globalAlpha = 1;
           ctx.lineWidth = 1;
+          // Its accent leaves it last, as the heaviest thread.
+          thread(l.x, y0, seg(s, 0.35, 1), 1.3, 1);
         } else {
           ctx.lineWidth = 1;
           ctx.strokeStyle = l.color;
@@ -221,7 +258,16 @@ export function IntroLines() {
             ctx.stroke();
             ctx.globalAlpha = 1;
           }
+          thread(l.x, y0, seg(s, 0.1, 0.8), 0.6, l.color === weekColor ? 0.45 : 0.85);
         }
+      }
+      // The dot takes the last thread in with a beat.
+      if (!pulsed && home && t >= T_END - 0.08) {
+        pulsed = true;
+        home.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(2)' }, { transform: 'scale(1)' }],
+          { duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        );
       }
       // The axis's own bottom rule runs out under the settling lines, with the front.
       const run = easeOut(seg(t, T_BACK, T_BACK + SPREAD + SETTLE * 0.5));
