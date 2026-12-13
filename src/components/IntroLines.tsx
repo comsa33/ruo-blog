@@ -8,9 +8,9 @@ import styles from './IntroLines.module.css';
  * The index opens as a field of hairlines: every week line and every post tick
  * of the year axis drawn the height of the screen, so the months with many
  * posts already read as dark bands. A swell passes down through it. Then the
- * lines are flicked off, each its own way, away from the brand dot in the
- * header — and the dot will not let them go: it gets hold of each one's end
- * and drags it in, and the rest follows as a rope would. Some are spun in,
+ * lines wilt: stiff as stalks, rooted at their feet, they go limp one by one
+ * and slump over — and all at once the brand dot in the header gets hold of
+ * each one's end and drags it in, and the rest follows as a rope would. Some are spun in,
  * some flap like cloth, some just slither after their end; each has its own
  * weight and its own moment. Each line covers its own strip of the page, and
  * the strip opens as its thread goes. The dot takes every thread in with a
@@ -72,11 +72,11 @@ type Line = { x: number; f: number; color: string; weak: boolean };
 type Style = 'whirl' | 'flutter' | 'slither';
 type Pull = {
   start: number;
-  /** How long it flies off before the dot gets hold of its end. */
-  flee: number;
-  /** Which way and how hard it flies off, px/s. */
-  vx: number;
-  vy: number;
+  /** How long it wilts — rooted at its foot, going limp — before the dot gets hold of its end. */
+  wilt: number;
+  /** Which way it bows (±1) and how far over its top ends up, radians. */
+  lean: number;
+  droop: number;
   /** How long its end takes to reach the dot, then how long the rest takes. */
   haul: number;
   reel: number;
@@ -92,7 +92,20 @@ type Pull = {
 const SEG = 14;
 const DT = 1 / 120;
 
-type Rope = { x: Float32Array; y: Float32Array; px: Float32Array; py: Float32Array; live: boolean; caught: boolean; gone: boolean; gx: number; gy: number };
+type Rope = {
+  x: Float32Array;
+  y: Float32Array;
+  px: Float32Array;
+  py: Float32Array;
+  /** Where each point was when it was let go, to ease out of the field. */
+  ix: Float32Array;
+  iy: Float32Array;
+  live: boolean;
+  caught: boolean;
+  gone: boolean;
+  gx: number;
+  gy: number;
+};
 
 export function IntroLines() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -183,35 +196,28 @@ export function IntroLines() {
     lines.forEach((l, i) => {
       if (!l.weak && (newest < 0 || l.x > lines[newest].x)) newest = i;
     });
-    const [hx0, hy0] = (() => {
-      const hb = home?.getBoundingClientRect();
-      return hb ? [hb.left + hb.width / 2, hb.top + hb.height / 2] : [W / 2, top0 / 2];
-    })();
     const styles3: Style[] = ['whirl', 'flutter', 'slither'];
     const pulls: Pull[] = lines.map((l) => {
       const heavy = rand() ** 2.5;
-      // Off and away from the dot, each its own way.
-      const mid = top0 + vLen * 0.5;
-      const ang = Math.atan2(mid - hy0, l.x - hx0) + (rand() - 0.5) * 0.8;
-      const speed = 380 + rand() * 620;
       return {
-        start: T_PULL + rand() * 0.35 + (rand() < 0.25 ? rand() * 0.4 : 0),
-        flee: 0.18 + rand() * 0.3,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        haul: 0.35 + rand() * 0.45,
-        reel: 0.55 + rand() * 0.6,
-        gravity: 300 + heavy * 1800,
-        damping: 0.965 + rand() * 0.025,
+        start: T_PULL + rand() * 0.45 + (rand() < 0.2 ? rand() * 0.3 : 0),
+        wilt: 0.55 + rand() * 0.45,
+        lean: rand() < 0.5 ? -1 : 1,
+        droop: 1.6 + rand() * 1.3,
+        // Then all at once: a short, hard haul and a quick reel.
+        haul: 0.16 + rand() * 0.18,
+        reel: 0.32 + rand() * 0.3,
+        gravity: 900 + heavy * 1400,
+        damping: 0.975 + rand() * 0.015,
         width: 0.5 + heavy * 4.5,
         style: styles3[Math.floor(rand() * 3)],
         spin: rand() < 0.5 ? -1 : 1,
       };
     });
-    const endOf = (p: Pull) => p.start + p.flee + 0.1 + p.reel;
+    const endOf = (p: Pull) => p.start + p.wilt + 0.1 + p.reel;
     const last = Math.max(...pulls.map(endOf));
     if (newest >= 0)
-      pulls[newest] = { ...pulls[newest], start: last - 1.0, flee: 0.3, haul: 0.55, reel: 0.7, width: 5, style: 'whirl' };
+      pulls[newest] = { ...pulls[newest], start: last - 0.95, wilt: 0.5, haul: 0.3, reel: 0.45, width: 5, style: 'whirl' };
     /* After the last thread is in, what is left of the trails fades out
        before the canvas is taken away. */
     const T_END = Math.max(...pulls.map(endOf)) + 0.45;
@@ -222,6 +228,8 @@ export function IntroLines() {
       y: new Float32Array(n),
       px: new Float32Array(n),
       py: new Float32Array(n),
+      ix: new Float32Array(n),
+      iy: new Float32Array(n),
       live: false,
       caught: false,
       gone: false,
@@ -278,18 +286,38 @@ export function IntroLines() {
         const r = ropes[i];
         if (r.gone || t < p.start) return;
         if (!r.live) {
-          // Let go with a flick: every point already moving off.
           for (let k = 0; k < n; k++) {
             const y = top0 + (vLen * k) / (n - 1);
-            r.x[k] = fieldX(l, y, t);
-            r.y[k] = y;
-            const kick = 0.75 + 0.5 * (k / (n - 1));
-            r.px[k] = r.x[k] - p.vx * kick * DT;
-            r.py[k] = r.y[k] - p.vy * kick * DT;
+            r.x[k] = r.px[k] = r.ix[k] = fieldX(l, y, t);
+            r.y[k] = r.py[k] = r.iy[k] = y;
           }
           r.live = true;
         }
-        const tc = p.start + p.flee;
+        const tc = p.start + p.wilt;
+        if (!r.caught && t < tc) {
+          /* It wilts: rooted at its foot, it bows over, most near its top, slow
+             at first and then all at once, like a stalk gone limp. Drawn, not
+             simulated, so the curve stays clean; the step it moves by becomes
+             its velocity when the dot takes hold. */
+          const th = p.droop * seg(t, p.start, tc) ** 1.8;
+          const blend = seg(t, p.start, p.start + 0.12);
+          const rest = vLen / (n - 1);
+          let ax = r.ix[n - 1];
+          let ay = r.iy[n - 1];
+          for (let j = 0; j < n; j++) {
+            const k = n - 1 - j;
+            if (j > 0) {
+              const phi = th * (j / (n - 1)) ** 1.6;
+              ax += p.lean * Math.sin(phi) * rest;
+              ay -= Math.cos(phi) * rest;
+            }
+            r.px[k] = r.x[k];
+            r.py[k] = r.y[k];
+            r.x[k] = lerp(r.ix[k], ax, blend);
+            r.y[k] = lerp(r.iy[k], ay, blend);
+          }
+          return;
+        }
         if (!r.caught && t >= tc) {
           r.caught = true;
           r.gx = r.x[0];
@@ -300,7 +328,7 @@ export function IntroLines() {
         let gx = 0;
         let gy = 0;
         if (r.caught) {
-          const u = seg(t, tc, tc + p.haul) ** 2;
+          const u = seg(t, tc, tc + p.haul) ** 2.5;
           gx = lerp(r.gx, hx, u);
           gy = lerp(r.gy, hy, u);
           fed = Math.floor((n - 1) * seg(t, tc + 0.1, tc + 0.1 + p.reel) ** 1.6);
@@ -342,7 +370,7 @@ export function IntroLines() {
         }
         // Rubber, not string: the lengths give, so a hard yank stretches it.
         for (let it = 0; it < 4; it++) {
-          if (fed >= 0) for (let k = 0; k <= fed; k++) ((r.x[k] = gx), (r.y[k] = gy));
+          for (let k = 0; k < n; k++) if (pinned(k)) ((r.x[k] = gx), (r.y[k] = gy));
           for (let k = 0; k < n - 1; k++) {
             const pa = pinned(k);
             const pb = pinned(k + 1);
@@ -359,7 +387,7 @@ export function IntroLines() {
             r.y[k + 1] -= ey * diff * wb;
           }
         }
-        if (fed >= 0) for (let k = 0; k <= fed; k++) ((r.x[k] = gx), (r.y[k] = gy));
+        for (let k = 0; k < n; k++) if (pinned(k)) ((r.x[k] = gx), (r.y[k] = gy));
       });
     };
     const simulate = (t: number) => {
@@ -480,7 +508,8 @@ export function IntroLines() {
             if (y >= foot) break;
           }
         } else {
-          pulled = ease(seg(t, p.start, p.start + 0.45));
+          // Its own ink while it wilts; the accent comes with the dot's hold.
+          pulled = ease(seg(t, p.start + p.wilt - 0.05, p.start + p.wilt + 0.3));
           ribbon(l, p, r, pulled, t);
           return;
         }
