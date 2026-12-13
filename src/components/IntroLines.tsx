@@ -7,15 +7,15 @@ import styles from './IntroLines.module.css';
 /*
  * The index opens as a field of hairlines: every week line and every post tick
  * of the year axis drawn the height of the screen, so the months with many
- * posts already read as dark bands. A swell passes down through it. Then each
- * line turns into a thread with a weight of its own and is caught at some
- * point along its length and hauled into the brand dot in the header. The
- * rest of it follows as a rope would: it swings, folds and hangs under its own
- * weight while it is reeled in. Nothing about it is uniform — where it is
- * caught, how heavy it is, when and how fast it goes. Each line covers its own
- * strip of the page, and the strip opens as its thread goes. The dot takes
- * every thread in with a small beat. When the last one is in, the page is all
- * there and the canvas is taken away.
+ * posts already read as dark bands. A swell passes down through it. Then the
+ * lines are flicked off, each its own way, away from the brand dot in the
+ * header — and the dot will not let them go: it gets hold of each one's end
+ * and drags it in, and the rest follows as a rope would. Some are spun in,
+ * some flap like cloth, some just slither after their end; each has its own
+ * weight and its own moment. Each line covers its own strip of the page, and
+ * the strip opens as its thread goes. The dot takes every thread in with a
+ * small beat. When the last one is in, the page is all there and the canvas
+ * is taken away.
  *
  * Whether it plays is decided before first paint by the inline script in the
  * layout, which sets data-intro="playing" on <html>: index only, once per
@@ -69,25 +69,30 @@ function rng(seed: number) {
 }
 
 type Line = { x: number; f: number; color: string; weak: boolean };
+type Style = 'whirl' | 'flutter' | 'slither';
 type Pull = {
   start: number;
-  /** Where along the line it is caught, 0 top … 1 foot. */
-  at: number;
-  /** How long the caught point takes to reach the dot. */
+  /** How long it flies off before the dot gets hold of its end. */
+  flee: number;
+  /** Which way and how hard it flies off, px/s. */
+  vx: number;
+  vy: number;
+  /** How long its end takes to reach the dot, then how long the rest takes. */
   haul: number;
-  /** How long the rest takes to be reeled in, from a little after the catch. */
   reel: number;
   gravity: number;
   damping: number;
   width: number;
-  bow: number;
+  style: Style;
+  /** Spin direction for a whirl, phase for a flutter. */
+  spin: number;
 };
 
 /** Rope segment length in px, and the simulation step. */
 const SEG = 14;
 const DT = 1 / 120;
 
-type Rope = { x: Float32Array; y: Float32Array; px: Float32Array; py: Float32Array; live: boolean; gone: boolean; gx: number; gy: number };
+type Rope = { x: Float32Array; y: Float32Array; px: Float32Array; py: Float32Array; live: boolean; caught: boolean; gone: boolean; gx: number; gy: number };
 
 export function IntroLines() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -164,32 +169,43 @@ export function IntroLines() {
     /* Irregular rhythm: the threads go in bursts, each burst a little ragged,
        each thread with its own speed and weight. The newest post goes last
        and heaviest. */
+    const vLen = H - top0;
     const rand = rng(lines.length * 7919 + 17);
     let newest = -1;
     lines.forEach((l, i) => {
       if (!l.weak && (newest < 0 || l.x > lines[newest].x)) newest = i;
     });
-    const pulls: Pull[] = lines.map(() => {
-      const burst = Math.floor(rand() * 6);
+    const [hx0, hy0] = (() => {
+      const hb = home?.getBoundingClientRect();
+      return hb ? [hb.left + hb.width / 2, hb.top + hb.height / 2] : [W / 2, top0 / 2];
+    })();
+    const styles3: Style[] = ['whirl', 'flutter', 'slither'];
+    const pulls: Pull[] = lines.map((l) => {
       const heavy = rand() ** 2.5;
+      // Off and away from the dot, each its own way.
+      const mid = top0 + vLen * 0.5;
+      const ang = Math.atan2(mid - hy0, l.x - hx0) + (rand() - 0.5) * 1.2;
+      const speed = 500 + rand() * 900;
       return {
-        start: T_PULL + burst * 0.22 + rand() * 0.25 + (rand() < 0.15 ? 0.35 : 0),
-        at: 0.08 + rand() * 0.84,
+        start: T_PULL + rand() * 0.35 + (rand() < 0.25 ? rand() * 0.4 : 0),
+        flee: 0.18 + rand() * 0.3,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
         haul: 0.35 + rand() * 0.45,
-        reel: 0.6 + rand() * 0.7,
-        gravity: 500 + heavy * 2600,
-        damping: 0.955 + rand() * 0.03,
+        reel: 0.55 + rand() * 0.6,
+        gravity: 300 + heavy * 1800,
+        damping: 0.965 + rand() * 0.025,
         width: 0.5 + heavy * 2.4,
-        bow: (rand() - 0.5) * 2,
+        style: styles3[Math.floor(rand() * 3)],
+        spin: rand() < 0.5 ? -1 : 1,
       };
     });
-    const endOf = (p: Pull) => p.start + 0.15 + p.reel;
+    const endOf = (p: Pull) => p.start + p.flee + 0.1 + p.reel;
     const last = Math.max(...pulls.map(endOf));
     if (newest >= 0)
-      pulls[newest] = { start: last - 0.95, at: 0.5, haul: 0.55, reel: 0.85, gravity: 2800, damping: 0.97, width: 3, bow: 0.7 };
+      pulls[newest] = { ...pulls[newest], start: last - 1.0, flee: 0.3, haul: 0.55, reel: 0.7, width: 3, style: 'whirl' };
     const T_END = Math.max(...pulls.map(endOf)) + 0.15;
 
-    const vLen = H - top0;
     const n = Math.max(3, Math.ceil(vLen / SEG) + 1);
     const ropes: Rope[] = lines.map(() => ({
       x: new Float32Array(n),
@@ -197,6 +213,7 @@ export function IntroLines() {
       px: new Float32Array(n),
       py: new Float32Array(n),
       live: false,
+      caught: false,
       gone: false,
       gx: 0,
       gy: 0,
@@ -242,66 +259,79 @@ export function IntroLines() {
       return hb ? [hb.left + hb.width / 2, hb.top + hb.height / 2] : [W / 2, top0 / 2];
     };
 
-    /** One step of every rope that has been caught: Verlet, then lengths. */
+    /** One step of every rope that has been let go: Verlet, then lengths. */
     const step = (t: number) => {
       const [hx, hy] = dot();
+      const rest = vLen / (n - 1);
       lines.forEach((l, i) => {
         const p = pulls[i];
         const r = ropes[i];
         if (r.gone || t < p.start) return;
         if (!r.live) {
+          // Let go with a flick: every point already moving off.
           for (let k = 0; k < n; k++) {
             const y = top0 + (vLen * k) / (n - 1);
-            r.x[k] = r.px[k] = fieldX(l, y, t);
-            r.y[k] = r.py[k] = y;
+            r.x[k] = fieldX(l, y, t);
+            r.y[k] = y;
+            const kick = 0.75 + 0.5 * (k / (n - 1));
+            r.px[k] = r.x[k] - p.vx * kick * DT;
+            r.py[k] = r.y[k] - p.vy * kick * DT;
           }
           r.live = true;
-          const gk = Math.round(p.at * (n - 1));
-          r.gx = r.x[gk];
-          r.gy = r.y[gk];
         }
-        const gk = Math.round(p.at * (n - 1));
-        // The caught point is hauled along a bowed path, slow to give, then fast.
-        const u = seg(t, p.start, p.start + p.haul) ** 1.8;
-        const mx = (r.gx + hx) / 2;
-        const my = (r.gy + hy) / 2;
-        const dx = hx - r.gx;
-        const dy = hy - r.gy;
-        const cx = mx - dy * 0.35 * p.bow;
-        const cy = my + dx * 0.35 * p.bow;
-        const gx = (1 - u) ** 2 * r.gx + 2 * (1 - u) * u * cx + u * u * hx;
-        const gy = (1 - u) ** 2 * r.gy + 2 * (1 - u) * u * cy + u * u * hy;
-        // Reeled in: the rope is fed into the dot from the caught point outwards,
-        // faster and faster; what is not yet in hangs and swings from there.
-        const side = Math.max(gk, n - 1 - gk);
-        const fed = side * seg(t, p.start + 0.15, p.start + 0.15 + p.reel) ** 2;
-        if (fed >= side) {
-          r.gone = true;
-          beats.push({ at: t, k: 0.04 + p.width * 0.08 });
-          return;
+        const tc = p.start + p.flee;
+        if (!r.caught && t >= tc) {
+          r.caught = true;
+          r.gx = r.x[0];
+          r.gy = r.y[0];
         }
-        const lo = gk - fed;
-        const hi = gk + fed;
-        const pinned = (k: number) => k >= lo && k <= hi;
-        const rest = vLen / (n - 1);
-        // Near the end the dot draws the last of it in.
-        const suck = 120 * seg(t, p.start + 0.15 + p.reel * 0.6, p.start + 0.15 + p.reel);
+        // Its end, once caught, is dragged to the dot: slow to give, then fast.
+        let fed = -1;
+        let gx = 0;
+        let gy = 0;
+        if (r.caught) {
+          const u = seg(t, tc, tc + p.haul) ** 2;
+          gx = lerp(r.gx, hx, u);
+          gy = lerp(r.gy, hy, u);
+          fed = Math.floor((n - 1) * seg(t, tc + 0.1, tc + 0.1 + p.reel) ** 1.6);
+          if (fed >= n - 1) {
+            r.gone = true;
+            beats.push({ at: t, k: 0.04 + p.width * 0.08 });
+            return;
+          }
+        }
+        const pinned = (k: number) => k <= fed;
+        // The hold of the dot on everything else grows as it is reeled.
+        const pull = r.caught ? 40 + 260 * seg(t, tc, tc + 0.1 + p.reel) ** 2 : 0;
         for (let k = 0; k < n; k++) {
           if (pinned(k)) continue;
           const vx = (r.x[k] - r.px[k]) * p.damping;
           const vy = (r.y[k] - r.py[k]) * p.damping;
           r.px[k] = r.x[k];
           r.py[k] = r.y[k];
-          r.x[k] += vx + (hx - r.x[k]) * suck * DT * DT;
-          r.y[k] += vy + (p.gravity + (hy - r.y[k]) * suck) * DT * DT;
-        }
-        for (let it = 0; it < 8; it++) {
-          for (let k = 0; k < n; k++) {
-            if (pinned(k)) {
-              r.x[k] = gx;
-              r.y[k] = gy;
+          const dx = hx - r.x[k];
+          const dy = hy - r.y[k];
+          let ax = dx * pull * 0.05;
+          let ay = dy * pull * 0.05 + p.gravity;
+          if (r.caught) {
+            const d = Math.hypot(dx, dy) || 1;
+            if (p.style === 'whirl') {
+              // Round and round the dot, tighter as it closes in.
+              const sw = (9e5 / (d + 60)) * p.spin;
+              ax += (-dy / d) * sw;
+              ay += (dx / d) * sw;
+            } else if (p.style === 'flutter') {
+              // Flapping across its own length, like cloth in a draught.
+              const f = 2600 * Math.sin(t * 22 + k * 0.45 + p.spin * 3);
+              ax += (-dy / d) * f;
+              ay += (dx / d) * f;
             }
           }
+          r.x[k] += vx + ax * DT * DT;
+          r.y[k] += vy + ay * DT * DT;
+        }
+        for (let it = 0; it < 8; it++) {
+          if (fed >= 0) for (let k = 0; k <= fed; k++) ((r.x[k] = gx), (r.y[k] = gy));
           for (let k = 0; k < n - 1; k++) {
             const pa = pinned(k);
             const pb = pinned(k + 1);
@@ -318,12 +348,7 @@ export function IntroLines() {
             r.y[k + 1] -= ey * diff * wb;
           }
         }
-        for (let k = 0; k < n; k++) {
-          if (pinned(k)) {
-            r.x[k] = gx;
-            r.y[k] = gy;
-          }
-        }
+        if (fed >= 0) for (let k = 0; k <= fed; k++) ((r.x[k] = gx), (r.y[k] = gy));
       });
     };
     const simulate = (t: number) => {
