@@ -28,13 +28,15 @@ import styles from './IntroLines.module.css';
  */
 
 /** When the lines start drawing back to the axis. */
-const T_BACK = 1.0;
+const T_BACK = 1.25;
 /** How long one line takes to settle, and how far apart oldest and newest start. */
-const SETTLE = 0.6;
-const SPREAD = 0.4;
+const SETTLE = 0.85;
+const SPREAD = 0.75;
 /** The rest of the page starts rising once most of the lines are down. */
-const T_LAND = T_BACK + 0.55;
+const T_LAND = T_BACK + SPREAD * 0.75;
 const T_END = T_BACK + SPREAD + SETTLE;
+/** The newest post's line is drawn in the accent and cools to ink as it lands. */
+const COOL = 0.45;
 
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const seg = (t: number, a: number, b: number) => c01((t - a) / (b - a));
@@ -61,7 +63,8 @@ function bezier(x1: number, y1: number, x2: number, y2: number) {
 const easeOut = bezier(0.16, 1, 0.3, 1);
 const ease = bezier(0.32, 0.72, 0, 1);
 
-type Line = { x: number; top: number; bottom: number; f: number; color: string };
+type Line = { x: number; top: number; bottom: number; f: number; color: string; lead?: boolean };
+
 
 export function IntroLines() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -76,7 +79,8 @@ export function IntroLines() {
     const root = document.documentElement;
     const canvas = ref.current;
     const axis = document.querySelector<HTMLElement>('[data-intro-axis] [data-axis]');
-    const ctx = canvas?.getContext('2d');
+    // display-p3, so the accent here is the same orange as the page's.
+    const ctx = canvas?.getContext('2d', { colorSpace: 'display-p3' });
     if (root.dataset.intro !== 'playing' || !canvas || !axis || !ctx) {
       if (root.dataset.intro === 'playing') root.dataset.intro = 'done';
       setGone(true);
@@ -99,6 +103,7 @@ export function IntroLines() {
     const weekColor = cs.getPropertyValue('--line-strong').trim();
     const tickColor = cs.getPropertyValue('--ink').trim();
     const baseColor = cs.getPropertyValue('--line').trim();
+    const accent = cs.getPropertyValue('--accent').trim();
     const weekEls = Array.from(axis.querySelectorAll('[data-week]'));
     const tickEls = Array.from(axis.querySelectorAll('[data-tick]'));
     /* Measured every frame, not once: the web fonts arrive while this runs and
@@ -119,10 +124,13 @@ export function IntroLines() {
     const measure = () => {
       box = axis.getBoundingClientRect();
       // Weeks first, so the post ticks are drawn over them.
-      return [
-        ...weekEls.map((el) => lineOf(el, weekColor)),
-        ...tickEls.map((el) => lineOf(el, tickColor)),
-      ];
+      const ticks = tickEls.map((el) => lineOf(el, tickColor));
+      // The newest post — the rightmost tick — is the one line in the accent.
+      let lead = ticks[0];
+      for (const l of ticks) if (l.x > lead.x) lead = l;
+      if (lead) lead.lead = true;
+      // Drawn last, over everything else.
+      return [...weekEls.map((el) => lineOf(el, weekColor)), ...ticks.filter((l) => l !== lead), lead];
     };
 
     let raf = 0;
@@ -147,40 +155,78 @@ export function IntroLines() {
       const lines = measure();
       const baseY = box.bottom - 0.5;
       ctx.clearRect(0, 0, W, H);
-      // The swell: in, once down the field, and out before the lines go back.
-      const amp = easeOut(seg(t, 0.15, 0.6)) * (1 - ease(seg(t, T_BACK - 0.25, T_BACK + 0.35)));
-      const cy = lerp(top0 - H * 0.2, H * 1.1, ease(seg(t, 0.1, T_BACK + 0.2)));
-      const sig = H * 0.22;
-      ctx.lineWidth = 1;
+      // The swell: in, once down the field, and out as the lines go back.
+      const amp = easeOut(seg(t, 0.1, 0.55)) * (1 - ease(seg(t, T_BACK - 0.3, T_BACK + 0.5)));
+      const cy = lerp(top0 - H * 0.25, H * 1.15, ease(seg(t, 0.05, T_BACK + 0.35)));
+      const sig = H * 0.26;
       for (const l of lines) {
-        const grow = easeOut(seg(t, l.f * 0.25, 0.45 + l.f * 0.25));
+        if (!l) continue;
+        const grow = easeOut(seg(t, l.f * 0.3, 0.5 + l.f * 0.3));
         if (grow <= 0) continue;
-        const back = easeOut(seg(t, T_BACK + l.f * SPREAD, T_BACK + l.f * SPREAD + SETTLE));
-        const y0 = lerp(top0, l.top, back);
-        const y1 = lerp(lerp(top0, H, grow), l.bottom, back);
-        ctx.strokeStyle = l.color;
-        ctx.beginPath();
-        if (amp * (1 - back) < 0.05) {
-          ctx.moveTo(l.x, y0);
-          ctx.lineTo(l.x, y1);
-        } else {
-          for (let y = y0; y <= y1; y += 6) {
+        const start = T_BACK + l.f * SPREAD;
+        const s = seg(t, start, start + SETTLE);
+        // Both ends close in on the tick; near the end its length springs past
+        // and back. Both end exactly on the measured tick.
+        const len = l.bottom - l.top;
+        const y1 = lerp(lerp(top0, H, grow), l.bottom, easeOut(seg(s, 0, 0.7)));
+        const stretch = s > 0 ? len * 1.1 * (1 - s) ** 2 * Math.sin(2 * Math.PI * 2.5 * s) : 0;
+        const y0 = Math.min(lerp(top0, l.top, easeOut(s)) - stretch, y1 - 1);
+        // As it lands the line rings like a plucked string, dying out by the end.
+        const ring = 7 * (1 - s) ** 2 * Math.sin((t - start) * 2 * Math.PI * 6) * (s > 0 ? 1 : 0);
+        const wave = amp * (1 - easeOut(s));
+        const path = () => {
+          ctx.beginPath();
+          if (wave < 0.02 && Math.abs(ring) < 0.05) {
+            ctx.moveTo(l.x, y0);
+            ctx.lineTo(l.x, y1);
+            return;
+          }
+          const len = Math.max(1, y1 - y0);
+          for (let y = y0; ; y = Math.min(y1, y + 5)) {
             const g = Math.exp(-((y - cy) ** 2) / (2 * sig * sig));
             const dx =
-              amp *
-              (1 - back) *
-              g *
-              (9 * Math.sin(y * 0.021 - t * 2.4 + l.x * 0.035) +
-                5 * Math.sin(l.x * 0.012 + y * 0.004));
+              wave *
+                g *
+                (34 * Math.sin(y * 0.017 - t * 3.1 + l.x * 0.03) +
+                  14 * Math.sin(l.x * 0.011 + y * 0.005 - t * 1.3)) +
+              ring * Math.sin((Math.PI * (y - y0)) / len);
             if (y === y0) ctx.moveTo(l.x + dx, y);
             else ctx.lineTo(l.x + dx, y);
+            if (y >= y1) break;
+          }
+        };
+        path();
+        if (l.lead) {
+          // Accent, slightly heavier, cooling to the tick's ink over the last of its landing.
+          const warm = 1 - seg(s, 1 - COOL, 1);
+          ctx.lineWidth = 1;
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = l.color;
+          ctx.stroke();
+          ctx.lineWidth = 1 + 0.8 * warm;
+          ctx.globalAlpha = warm;
+          ctx.strokeStyle = accent;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 1;
+        } else {
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = l.color;
+          ctx.stroke();
+          // A flash of the accent runs along the axis with the landing front.
+          const flash = Math.sin(Math.PI * seg(s, 0.05, 0.6));
+          if (flash > 0.01) {
+            ctx.globalAlpha = 0.75 * flash;
+            ctx.strokeStyle = accent;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
           }
         }
-        ctx.stroke();
       }
-      // The axis's own bottom rule runs out under the settling lines.
-      const run = easeOut(seg(t, T_BACK, T_END));
+      // The axis's own bottom rule runs out under the settling lines, with the front.
+      const run = easeOut(seg(t, T_BACK, T_BACK + SPREAD + SETTLE * 0.5));
       if (run > 0) {
+        ctx.lineWidth = 1;
         ctx.strokeStyle = baseColor;
         ctx.beginPath();
         ctx.moveTo(box.left, baseY);
@@ -188,7 +234,6 @@ export function IntroLines() {
         ctx.stroke();
       }
     };
-
     const tick = (now: number) => {
       if (!t0) t0 = now;
       const t = (now - t0) / 1000;
