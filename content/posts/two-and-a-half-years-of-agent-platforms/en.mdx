@@ -1,0 +1,62 @@
+---
+title: 'Two and a half years, from prompt engineer to building an agent platform'
+description: 'I joined as a prompt engineer, moved to the advanced development team, and went from a code execution server to evaluation, memory and a workflow engine.'
+topic: 'Retrospective'
+date: 2026-12-24
+tags: ['Career', 'Claude Code']
+draft: false
+---
+
+I taught English for close to ten years before I moved into software, which is late to switch. I joined this company in August 2024 as a prompt engineer. Once I was in, I found that I wanted to build the core product that goes out to customers more than I wanted to polish prompts. That was also the direction I'd meant to go. So I talked the CEO into it, and in January 2025 I moved to the AI advanced development team.
+
+## A team that didn't know me
+
+The team didn't really know me. I was someone from another team who had suddenly asked to come over, so that was fair enough. The CEO went to a lot of trouble in between.
+
+The only way to show them who I was was through the work. I wanted to fit in, so I tried to bring ideas of my own and not just do what I was asked. The first thing I got was a server that turns Python code uploaded by users into an API without a restart. The team already had a prototype, and I pushed my first commit in late January. From March on, most of the commits were mine. What happened on that server is in [the engine that imports user code at runtime](/en/filesystem-instead-of-a-database).
+
+## The editor I built over Chuseok
+
+The code for that server was originally edited in VS Code running in the browser. It ate so many resources that putting it in front of a customer was a real risk. It was a headache for the CEO and for the team.
+
+I said we should just build our own editor. I was turned down, because we didn't have the people or the time.
+
+I still thought it could be done if I made good use of Claude. So over the Chuseok holiday in 2025 I built it on my own. I added a file explorer, put in drag and drop, and hooked up a language server for autocomplete. Instead of arguing for it again, I showed them something close to a finished product. That got it approved, and it went into the company's product for real. I did almost nothing else that October.
+
+## The score is low, but where's the problem?
+
+In December 2025 I built a RAG evaluation server. I'd made a small evaluation module back in November of the year I joined, but this time it was a proper service, and I built it alone. Then in August 2026 I redesigned it from scratch.
+
+A low score on its own doesn't tell you what to fix. Whether retrieval missed the evidence, or found it and the answer still came out wrong, changes where you have to look. So I fixed an order for the checks, and had it narrow each failed question down to a single cause.
+
+That's also when I decided not to count a failed judgement as zero. If a model call fails for a moment and goes in as a zero, the average drops and it looks as if quality got worse. Those are set apart as "could not be judged".
+
+That year I also took on a service that remembers users. My part pulls preferences and facts out of a conversation and brings them back in the next one. [Why Korean conversations produced English memories](/en/examples-beat-instructions) and [how the similarity threshold was set](/en/thresholds-are-measured) both came out of it.
+
+## Reading other teams' repos
+
+From 2025 I tried to work AI tools like Claude Code into my job any way I could. I used them to automate the things I kept repeating, and to read service logs, find issues and fix them quickly. Our platform is made of many services, so chasing one bug soon takes you into another team's code. I asked for read access to the other teams' repos, cloned them, and used them as a knowledge base. In December I also made a repo that wrote it all up as documents.
+
+In 2026 the team, and the company, decided to hand coding over to AI tools. I'd already been working that way, so I could share how I did it with the others, and I liked that.
+
+## The last engine
+
+In October 2026 I joined the engine where agents are built as graphs and run. There was a lot in it that needed work. I worked on the performance, fixed the failures that came up at customers, and changed the awkward screens one by one. Those six weeks have [a post of their own](/en/taking-over-the-agent-engine).
+
+The editor I built over Chuseok comes back here. To change code, people using the engine had to leave it and go to that editor, and it didn't feel like one product. So I brought editing inside the engine. Nobody has to leave the engine for that editor any more.
+
+In December the engine was fully handed over to me, and I tidied up what had to be finished before I left.
+
+## One product, twenty people
+
+Looking back, it was tough development. Twenty or so developers split more than ten services between them, and the services depend on each other so much that in the end it's one product. What customers asked for kept changing by the hour, and once everything was put together, issues nobody had expected came in day and night. And I really enjoyed it.
+
+A lot of that was the people. The team lead was a good person to work for, and when my mentor became the team lead partway through, that was good too. Things moved fast, and watching how my colleagues communicated through it gave me a lot to learn from. I tried to be a good influence on them as well.
+
+## Next
+
+When I said I was leaving, the team lead and my colleagues were sorry to hear it. So am I.
+
+The team threw me a farewell party. The team lead told me I could come back any time I wanted to, and congratulated me and wished me well on the road ahead. I was really moved. At first this was a team that didn't know me.
+
+Still, I want to grow a bit more, so I'm moving on. So far I've built platforms for making agents and running them. Next I'd like to get into making those agents run faster, cheaper and better.
