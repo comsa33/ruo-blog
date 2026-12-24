@@ -207,7 +207,7 @@ tick in the accent. Nothing to author.
 ### Prose furniture
 
 `<Compare>` before/after bars · `<Metrics>` + `<Metric>` headline numbers ·
-`<Callout>` aside · `<Term>` inline jargon tooltip · `<Figure>` image + caption
+`<Callout>` aside · `<Term>` inline jargon tooltip · `<Figure>` image + caption, pressed to enlarge
 (`screens={[{ src, alt }, …]}` puts phone screenshots in one row, each a third
 of the frame — a portrait screen at full width is two viewports tall)
 

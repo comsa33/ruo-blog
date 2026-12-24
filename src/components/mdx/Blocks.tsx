@@ -1,3 +1,4 @@
+import { ZoomImage } from './ZoomImage';
 import styles from './Blocks.module.css';
 
 export function Callout({
@@ -48,17 +49,14 @@ export function Figure({
       className={`${styles.figure} ${screens ? styles.screensFigure : ''}`}
       style={screens ? ({ '--screens': screens.length } as React.CSSProperties) : undefined}
     >
-      {/* Plain <img>: screen readers announce it and right-click copy works. */}
       {screens ? (
         <div className={styles.screens}>
           {screens.map((s) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={s.src} src={s.src} alt={s.alt} loading="lazy" />
+            <ZoomImage key={s.src} src={s.src} alt={s.alt} fit />
           ))}
         </div>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} loading="lazy" />
+        <ZoomImage src={src} alt={alt} />
       )}
       {caption && <figcaption className={styles.figcaption}>{caption}</figcaption>}
     </figure>

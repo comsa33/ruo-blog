@@ -28,6 +28,8 @@ export function ReadingRuler({ nextLabel, topLabel }: { nextLabel: string; topLa
   const rootRef = useRef<HTMLDivElement>(null);
   const rulerRef = useRef<HTMLElement>(null);
   const ticksRef = useRef<Tick[]>([]);
+  /** The page is moving because the action was pressed, not because it is read. */
+  const jumping = useRef(false);
 
   useEffect(() => {
     const article = document.querySelector('article');
@@ -109,9 +111,35 @@ export function ReadingRuler({ nextLabel, topLabel }: { nextLabel: string; topLa
       setAtEnd(window.scrollY + window.innerHeight >= doc.scrollHeight - 240);
     };
 
+    /**
+     * On a narrow screen the action has no margin to stand in and lies over the
+     * end of a line. So it steps aside while the reader goes down the page —
+     * and stays aside when they stop, which is when it was in the way — and
+     * comes back on the first move up. A jump of its own does not count: it
+     * must still be there to be pressed again. CSS decides where this applies.
+     */
+    let lastY = window.scrollY;
+    const tuck = () => {
+      const y = window.scrollY;
+      const moved = y - lastY;
+      if (Math.abs(moved) < 6) return;
+      lastY = y;
+      const root = rootRef.current;
+      if (!root || jumping.current) return;
+      const doc = document.documentElement;
+      const ended = y + window.innerHeight >= doc.scrollHeight - 240;
+      root.toggleAttribute('data-tucked', moved > 0 && !ended);
+    };
+    const byHand = () => {
+      jumping.current = false;
+    };
+
     build();
     position();
 
+    window.addEventListener('scroll', tuck, { passive: true });
+    window.addEventListener('touchstart', byHand, { passive: true });
+    window.addEventListener('wheel', byHand, { passive: true });
     window.addEventListener('scroll', position, { passive: true });
     window.addEventListener('resize', position);
     const ro = new ResizeObserver(() => {
@@ -121,6 +149,9 @@ export function ReadingRuler({ nextLabel, topLabel }: { nextLabel: string; topLa
     ro.observe(document.body);
 
     return () => {
+      window.removeEventListener('scroll', tuck);
+      window.removeEventListener('touchstart', byHand);
+      window.removeEventListener('wheel', byHand);
       window.removeEventListener('scroll', position);
       window.removeEventListener('resize', position);
       ro.disconnect();
@@ -195,6 +226,7 @@ export function ReadingRuler({ nextLabel, topLabel }: { nextLabel: string; topLa
   const nextMajor = ticks.slice(active + 1).find((t) => t.major);
 
   const jump = () => {
+    jumping.current = true;
     if (atEnd || !nextMajor) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;

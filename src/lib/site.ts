@@ -44,6 +44,8 @@ export const t = {
   mainNav: { ko: '주 메뉴', en: 'Main' },
   switchLang: { ko: 'Read this page in English', en: '이 페이지를 한국어로 읽기' },
   toggleTheme: { ko: '테마 전환', en: 'Toggle theme' },
+  zoom: { ko: '크게 보기', en: 'Enlarge' },
+  close: { ko: '닫기', en: 'Close' },
   copyCode: { ko: '코드 복사', en: 'Copy code' },
 
   /* Labels the diagram kit carries itself, so a post does not have to. */
