@@ -1,8 +1,9 @@
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getPosts } from '@/lib/posts';
 import { PostList } from '@/components/PostList';
-import { feedPath, site, t, LANGS, type Lang } from '@/lib/site';
+import { feedPath, site, t, LANGS, START_HERE, type Lang } from '@/lib/site';
 import styles from './page.module.css';
 
 export async function generateMetadata({
@@ -90,6 +91,7 @@ function Words({ text, from }: { text: string; from: number }) {
 export default async function IndexPage({ params }: { params: Promise<{ lang: Lang }> }) {
   const { lang } = await params;
   const posts = getPosts(lang);
+  const start = START_HERE.flatMap((slug) => posts.filter((p) => p.slug === slug));
 
   return (
     <main id="content" className={styles.main}>
@@ -105,6 +107,25 @@ export default async function IndexPage({ params }: { params: Promise<{ lang: La
           <Words text={site.description[lang]} from={site.title[lang].split(' ').length} />
         </p>
       </section>
+
+      {start.length > 0 && (
+        <nav
+          className={`${styles.start} rise`}
+          style={{ '--i': 2 } as React.CSSProperties}
+          aria-label={t.startHere[lang]}
+        >
+          <p className={styles.startLabel}>{t.startHere[lang]}</p>
+          <ul className={styles.startList}>
+            {start.map((post) => (
+              <li key={post.slug}>
+                <Link href={`/${lang}/${post.slug}`} className={styles.startLink}>
+                  {post.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       <section className={styles.section}>
         {posts.length ? (

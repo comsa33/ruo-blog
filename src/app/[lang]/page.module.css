@@ -5,7 +5,7 @@
 }
 
 .hero {
-  padding: 88px 0 56px;
+  padding: 88px 0 40px;
   max-width: var(--prose);
 }
 
@@ -25,6 +25,56 @@
   font-size: 16px;
   line-height: 1.7;
   color: var(--ink-secondary);
+}
+
+/* Three titles and nothing else. The list below already has their topics, dates
+   and summaries; this only says where to begin. */
+.start {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: baseline;
+  margin-bottom: 44px;
+}
+
+.startLabel {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  color: var(--ink-tertiary);
+}
+
+.startList {
+  list-style: none;
+}
+
+.startLink {
+  display: inline-block;
+  padding: 5px 0;
+  font-size: 15px;
+  line-height: 1.5;
+  /* So a title that wraps on a phone does not leave one syllable behind. */
+  text-wrap: balance;
+  border-radius: var(--radius-sm);
+  transition: color var(--dur-instant) ease-out;
+}
+
+@media (hover: hover) {
+  .startLink:hover {
+    color: var(--accent-text);
+  }
+}
+
+@media (max-width: 640px) {
+  .start {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 32px;
+  }
+  .startLabel {
+    margin-bottom: 4px;
+  }
+  .startLink {
+    padding: 10px 0;
+  }
 }
 
 /* The list's top rule is the search row's bottom border; see PostList. */

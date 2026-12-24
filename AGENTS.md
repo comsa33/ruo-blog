@@ -73,17 +73,17 @@ string. This was inconsistent for the first fourteen posts — half named a
 system (`에이전트 메모리`), half named a phenomenon (`시간대 경계`,
 `수요 계절성`), which is why the index had no visible axis. The live values:
 
-| `topic` (ko / en)                               | What it covers                                     |
-| ----------------------------------------------- | -------------------------------------------------- |
-| `에이전트 메모리` / `Agent memory`              | the memory service                                 |
-| `동적 실행 엔진` / `Dynamic execution engine`   | user code loaded and served at runtime             |
-| `오픽 앱` / `OPIc app`                          | the author's own mock-test app                     |
-| `지도 인터페이스` / `Map interfaces`            | the transit map work                               |
-| `사주할매` / `Saju Halmae`                      | the author's saju app                              |
-| `세계일주 사이트` / `World trip site`           | the author's backpacking site and its Jev search   |
-| `lodelai` / `lodelai`                           | the author's agent-to-agent team messenger         |
-| `에이전트 편집 엔진` / `Agent authoring engine` | the company's agent authoring and execution engine |
-| `회고` / `Retrospective` | looking back over a stretch of work, not one system |
+| `topic` (ko / en)                               | What it covers                                      |
+| ----------------------------------------------- | --------------------------------------------------- |
+| `에이전트 메모리` / `Agent memory`              | the memory service                                  |
+| `동적 실행 엔진` / `Dynamic execution engine`   | user code loaded and served at runtime              |
+| `오픽 앱` / `OPIc app`                          | the author's own mock-test app                      |
+| `지도 인터페이스` / `Map interfaces`            | the transit map work                                |
+| `사주할매` / `Saju Halmae`                      | the author's saju app                               |
+| `세계일주 사이트` / `World trip site`           | the author's backpacking site and its Jev search    |
+| `lodelai` / `lodelai`                           | the author's agent-to-agent team messenger          |
+| `에이전트 편집 엔진` / `Agent authoring engine` | the company's agent authoring and execution engine  |
+| `회고` / `Retrospective`                        | looking back over a stretch of work, not one system |
 
 Add a new `topic` only for a system that has no home here yet — not for a new
 subject inside one that does.
@@ -169,7 +169,9 @@ on the hero), and the theme spreads from the toggle as a circle
 (`themeSpread` in `globals.css`, origin written by `ThemeToggle`).
 Under the search sits one line of topics with their counts (added once there
 were eight of them); pressing one filters by that exact topic, and the axis dims
-the rest. There is still no tag wall. A query is matched word by word, in any
+the rest. Above the axis, three titles say where a
+first-time reader should begin (`START_HERE` in `src/lib/site.ts`); the author
+picks them, and a new post does not go in by default. There is still no tag wall. A query is matched word by word, in any
 order. The openings, and with them the serif face, are not loaded until a row is
 first pointed at — keep it that way, it is over half the index's font weight.
 
