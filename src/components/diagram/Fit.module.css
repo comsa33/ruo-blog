@@ -1,0 +1,15 @@
+/* 720px is where the wide drawing's smallest label drops under 9px. */
+.narrow {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: block;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+}

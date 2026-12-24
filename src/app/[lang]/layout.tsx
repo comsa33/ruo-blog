@@ -1,8 +1,9 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { SiteFooter } from '@/components/SiteFooter';
-import { site, LANGS, type Lang } from '@/lib/site';
+import { HeadAssets } from '@/components/HeadAssets';
+import { site, t, LANGS, type Lang } from '@/lib/site';
 import '../globals.css';
 
 export function generateStaticParams() {
@@ -15,6 +16,14 @@ export function generateStaticParams() {
  * layout's notFound() runs — a 500 where Search should see a 404.
  */
 export const dynamicParams = false;
+
+/** The browser's own chrome takes the page's grey, in either scheme. */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fcfcfc' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d0d0d' },
+  ],
+};
 
 /**
  * This is the root layout, and it sits under `[lang]` rather than at the top
@@ -38,8 +47,6 @@ export async function generateMetadata({
     title: { default: site.title[lang], template: `%s — ${site.author}` },
     description: site.description[lang],
     authors: [{ name: site.author, url: site.portfolio }],
-    alternates: { types: { 'application/rss+xml': `${site.url}/rss.xml` } },
-    openGraph: { type: 'website', siteName: site.title[lang], url: `${site.url}/${lang}` },
     robots: { index: true, follow: true },
     /**
      * Search console ownership. Google is verified by the static file in
@@ -51,21 +58,6 @@ export async function generateMetadata({
     },
   };
 }
-
-/**
- * Set the theme before first paint. Anything React-driven here would flash.
- */
-const themeScript = `
-(function () {
-  try {
-    var stored = localStorage.getItem('theme');
-    var theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.dataset.theme = theme;
-  } catch (e) {
-    document.documentElement.dataset.theme = 'light';
-  }
-})();
-`;
 
 /**
  * Decide before first paint whether the index opens with the axis intro, so
@@ -96,25 +88,13 @@ export default async function LangLayout({
   return (
     <html lang={lang === 'ko' ? 'ko-KR' : 'en'} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <HeadAssets />
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
-        />
-        {/* Serif, for the prose of an article and the index list's excerpt.
-            Weight 500 is all the emphasis needs — .prose strong carries it
-            with an underline rather than by getting heavier — so no 700 is
-            fetched. Google serves the face as unicode-range subsets, so a page
-            pulls only the slices its own characters need. */}
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap"
-        />
       </head>
       <body>
+        <a href="#content" className="skip">
+          {t.skip[lang as Lang]}
+        </a>
         {/* The footer waits on the page behind the sheet; the sheet slides up off it. */}
         <div className="sheet">
           <Header lang={lang as Lang} />

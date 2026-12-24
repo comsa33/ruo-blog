@@ -67,6 +67,7 @@
 }
 
 .navItem {
+  font: inherit;
   padding: 5px 8px;
   white-space: nowrap;
   border-radius: var(--radius-sm);
@@ -92,6 +93,15 @@
   height: 14px;
   background: var(--line-strong);
   margin: 0 4px;
+}
+
+/* A finger gets the header's whole height, not the text's. */
+@media (pointer: coarse) {
+  .navItem {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* A phone is 342px wide inside the padding; the English nav only fits if

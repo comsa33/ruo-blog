@@ -71,6 +71,6 @@
 /* Feedback lands on the trigger itself, never as a toast. */
 .copied {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }

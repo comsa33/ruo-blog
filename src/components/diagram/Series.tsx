@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Fit } from './Fit';
 import styles from './Series.module.css';
 
 export type Line = { name: string; values: number[]; accent?: boolean };
@@ -12,11 +13,13 @@ type Props = {
   yLabel?: string;
 };
 
-const W = 700;
-const H = 240;
+/** Drawing width on the frame, and on a phone — see Fit. */
+const WIDE = 700;
+const NARROW = 300;
+const H = 252;
 const L = 38;
 const R = 12;
-const T = 10;
+const T = 22;
 const B = 30;
 
 export function Series({ caption, series, xLabel, yLabel }: Props) {
@@ -44,26 +47,23 @@ export function Series({ caption, series, xLabel, yLabel }: Props) {
   const maxY = Math.max(...series.flatMap((s) => s.values));
   const niceMax = Math.ceil(maxY / 5) * 5 || 5;
 
-  const px = (i: number) => L + (i / Math.max(1, n - 1)) * (W - L - R);
   const py = (v: number) => T + (1 - v / niceMax) * (H - T - B);
-
-  const pathOf = (values: number[]) =>
-    values
-      .map((v, i) => `${i === 0 ? 'M' : 'L'} ${px(i).toFixed(1)} ${py(v).toFixed(1)}`)
-      .join(' ');
 
   const ticks = [0, niceMax / 2, niceMax];
 
-  return (
-    <figure className={styles.wrap} ref={ref} onMouseLeave={() => setHoverX(null)}>
-      <div className={styles.caption}>{caption}</div>
-
+  const draw = (W: number) => {
+    const px = (i: number) => L + (i / Math.max(1, n - 1)) * (W - L - R);
+    const pathOf = (values: number[]) =>
+      values
+        .map((v, i) => `${i === 0 ? 'M' : 'L'} ${px(i).toFixed(1)} ${py(v).toFixed(1)}`)
+        .join(' ');
+    return (
       <svg
         className={styles.svg}
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={caption}
-        onMouseMove={(e) => {
+        onPointerMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           const rel = ((e.clientX - rect.left) / rect.width) * W;
           const i = Math.round(((rel - L) / (W - L - R)) * (n - 1));
@@ -80,12 +80,12 @@ export function Series({ caption, series, xLabel, yLabel }: Props) {
         ))}
 
         {xLabel && (
-          <text className={styles.axisText} x={W - R} y={H - 6} textAnchor="end">
+          <text className={styles.axisText} x={(L + W - R) / 2} y={H - 12} textAnchor="middle">
             {xLabel}
           </text>
         )}
         {yLabel && (
-          <text className={styles.axisText} x={L - 8} y={T - 1} textAnchor="end">
+          <text className={styles.axisText} x={0} y={9}>
             {yLabel}
           </text>
         )}
@@ -119,7 +119,7 @@ export function Series({ caption, series, xLabel, yLabel }: Props) {
               cx={px(hoverX)}
               cy={py(s.values[hoverX] ?? 0)}
               r={3.5}
-              fill={s.accent ? 'var(--accent)' : 'var(--ink-tertiary)'}
+              fill={s.accent ? 'var(--accent)' : 'var(--mark)'}
             />
           ))}
 
@@ -130,6 +130,14 @@ export function Series({ caption, series, xLabel, yLabel }: Props) {
           {n}
         </text>
       </svg>
+    );
+  };
+
+  return (
+    <figure className={styles.wrap} ref={ref} onPointerLeave={() => setHoverX(null)}>
+      <div className={styles.caption}>{caption}</div>
+
+      <Fit>{(narrow) => draw(narrow ? NARROW : WIDE)}</Fit>
 
       <div className={styles.legend}>
         {series.map((s) => (

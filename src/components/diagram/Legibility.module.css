@@ -142,7 +142,7 @@
 }
 
 .unreadable {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .note {

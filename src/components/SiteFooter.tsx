@@ -1,4 +1,4 @@
-import { site, t, type Lang } from '@/lib/site';
+import { feedPath, site, t, type Lang } from '@/lib/site';
 import styles from './SiteFooter.module.css';
 
 /**
@@ -17,7 +17,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
         <a href={site.portfolio}>{t.portfolio[lang]}</a>
         <a href={site.worldtrip}>{t.worldtrip[lang]}</a>
         <a href={site.github}>GitHub</a>
-        <a href="/rss.xml">RSS</a>
+        <a href={feedPath(lang)}>RSS</a>
         <a href="/llms.txt">llms.txt</a>
       </nav>
     </footer>

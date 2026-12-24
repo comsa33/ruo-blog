@@ -16,8 +16,12 @@
   --bg-subtle: #f6f6f6;
 
   --ink: #0f0f0f;
-  --ink-secondary: #6b6b6b;
-  --ink-tertiary: #9c9c9c;
+  /* Tertiary is 4.9:1 on the sheet — it carries dates, tags and axis labels at
+     10–13px, so it has to pass AA, not merely recede. */
+  --ink-secondary: #575757;
+  --ink-tertiary: #6e6e6e;
+  /* The grey of drawn marks — bars, swatches, ruler ticks. Never text. */
+  --mark: #9c9c9c;
 
   --line: #e8e8e8;
   --line-strong: #cfcfcf;
@@ -26,7 +30,11 @@
   --accent: color(display-p3 0.99 0.4 0.02);
   --accent-hover: #e85f00;
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --on-accent: #ffffff;
+  /* The same orange, deep enough to be read as text: the accent itself is
+     3.1:1 on the sheet. Marks, bars and lines keep --accent. */
+  --accent-text: color-mix(in oklab, var(--accent) 78%, black);
+  /* Ink on orange is 6:1; white on it was 3.1:1. */
+  --on-accent: #0f0f0f;
 
   --overlay: rgba(15, 15, 15, 0.4);
 
@@ -79,13 +87,15 @@
   --bg-subtle: #141414;
 
   --ink: #f2f2f2;
-  --ink-secondary: #9a9a9a;
-  --ink-tertiary: #6a6a6a;
+  --ink-secondary: #a8a8a8;
+  --ink-tertiary: #858585;
+  --mark: #6a6a6a;
 
   --line: #222222;
   --line-strong: #3a3a3a;
 
   --accent-hover: #ff8533;
+  --accent-text: var(--accent);
   --on-accent: #0d0d0d;
 
   --overlay: rgba(0, 0, 0, 0.6);
@@ -174,7 +184,23 @@ pre {
   border: 2px solid var(--bg);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ink-tertiary);
+  background: var(--mark);
+}
+
+/* First stop of the Tab key, and invisible until it is. */
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 60;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  transform: translateY(-200%);
+}
+.skip:focus-visible {
+  transform: none;
 }
 
 /* ============ Sheet ============ */

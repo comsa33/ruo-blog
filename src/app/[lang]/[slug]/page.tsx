@@ -13,7 +13,7 @@ import { ReadingRuler } from '@/components/ReadingRuler';
 import { TravelingDot } from '@/components/TravelingDot';
 import { Views } from '@/components/Views';
 import { PostNav } from '@/components/PostNav';
-import { site, t, type Lang } from '@/lib/site';
+import { feedPath, site, t, type Lang } from '@/lib/site';
 import styles from './post.module.css';
 
 type Params = { lang: Lang; slug: string };
@@ -37,6 +37,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     description: post.description,
     alternates: {
       canonical: `/${lang}/${slug}`,
+      // Next replaces `alternates` whole rather than merging it with the
+      // layout's, so the feed has to be named on every page that sets one.
+      types: { 'application/rss+xml': `${site.url}${feedPath(lang)}` },
       // Without these the two translations look like duplicates of each other.
       languages: {
         ...Object.fromEntries(available.map((l) => [l, `${site.url}/${l}/${slug}`])),
@@ -48,6 +51,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       title: post.title,
       description: post.description,
       publishedTime: post.date,
+      authors: [site.portfolio],
+      tags: [post.topic, ...post.tags],
+      siteName: site.title[lang],
+      locale: lang === 'ko' ? 'ko_KR' : 'en_US',
       url: `${site.url}/${lang}/${slug}`,
     },
   };
@@ -102,7 +109,7 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
   const { default: Body } = await import(`../../../../content/posts/${slug}/${lang}.mdx`);
 
   return (
-    <main className={styles.main}>
+    <main id="content" className={styles.main}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema(post, lang)) }}
@@ -113,8 +120,12 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
         <TravelingDot />
         <header className={`${styles.header} rise`}>
           <div className={styles.kicker}>
-            {post.topic && <span className={styles.topic}>{post.topic}</span>}
-            {/* A tag is a link into the index search — there is no tag wall. */}
+            {/* The topic and the tags are links into the index search. */}
+            {post.topic && (
+              <Link href={`/${lang}?q=${encodeURIComponent(post.topic)}`} className={styles.topic}>
+                {post.topic}
+              </Link>
+            )}
             {post.tags.map((tag) => (
               <Link key={tag} href={`/${lang}?q=${encodeURIComponent(tag)}`} className={styles.tag}>
                 {tag}

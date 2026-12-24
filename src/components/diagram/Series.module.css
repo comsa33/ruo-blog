@@ -18,6 +18,8 @@
 }
 
 .svg {
+  /* A thumb dragged along the chart scrubs it; dragged down, it still scrolls. */
+  touch-action: pan-y;
   display: block;
   width: 100%;
   height: auto;
@@ -40,7 +42,7 @@
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke: var(--ink-tertiary);
+  stroke: var(--mark);
   opacity: 0.55;
   transition: opacity var(--dur-instant) ease-out;
 }
@@ -106,7 +108,7 @@
   width: 14px;
   height: 2.5px;
   border-radius: 2px;
-  background: var(--ink-tertiary);
+  background: var(--mark);
   opacity: 0.55;
 }
 

@@ -16,6 +16,9 @@ export const site = {
 export const LANGS = ['ko', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 
+/** Korean keeps the address it has always had; readers are subscribed to it. */
+export const feedPath = (lang: Lang) => (lang === 'ko' ? '/rss.xml' : `/${lang}/rss.xml`);
+
 export const t = {
   contents: { ko: '목차', en: 'Contents' },
   backToIndex: { ko: '목록', en: 'Index' },
@@ -36,6 +39,39 @@ export const t = {
   search: { ko: '검색', en: 'Search' },
   found: { ko: '건', en: ' found' },
   noMatch: { ko: '일치하는 글이 없습니다.', en: 'Nothing matches.' },
+  topics: { ko: '토픽으로 거르기', en: 'Filter by topic' },
+  skip: { ko: '본문으로 건너뛰기', en: 'Skip to content' },
+  mainNav: { ko: '주 메뉴', en: 'Main' },
+  switchLang: { ko: 'Read this page in English', en: '이 페이지를 한국어로 읽기' },
+  toggleTheme: { ko: '테마 전환', en: 'Toggle theme' },
+  copyCode: { ko: '코드 복사', en: 'Copy code' },
+
+  /* Labels the diagram kit carries itself, so a post does not have to. */
+  structure: { ko: '구조도', en: 'Architecture diagram' },
+  structureHint: {
+    ko: '노드를 누르거나 가리키면 연결과 설명이 나타납니다.',
+    en: 'Tap or point at a node to see its connections and notes.',
+  },
+  sequence: { ko: '시퀀스 다이어그램', en: 'Sequence diagram' },
+  prevStep: { ko: '이전 단계', en: 'Previous step' },
+  nextStep: { ko: '다음 단계', en: 'Next step' },
+  play: { ko: '재생', en: 'Play' },
+  pause: { ko: '멈춤', en: 'Pause' },
+  step: { ko: '단계', en: 'Step' },
+  shipped: { ko: '채택', en: 'shipped' },
+  none: { ko: '없음', en: 'none' },
+  pointForName: { ko: '가리키면 이름이 나온다', en: 'point at a tick for its name' },
+  caught: { ko: '잡힘', en: 'caught' },
+  wronglyMerged: { ko: '잘못 덮어씀', en: 'wrongly overwritten' },
+  leftAlone: { ko: '안 건드림', en: 'left alone' },
+  route: { ko: '경로', en: 'route' },
+  readable: { ko: '읽힘', en: 'readable' },
+  unreadable: { ko: '안 읽힘', en: 'not readable' },
+  input: { ko: '입력', en: 'Input' },
+  output: { ko: '결과', en: 'Output' },
+  passed: { ko: '통과', en: 'pass' },
+  failed: { ko: '실패', en: 'fail' },
+
   searchScope: {
     ko: '제목 · 요약 · 토픽 · 태그에서 찾음 · ↑↓ 이동 · esc 지우기',
     en: 'Title · summary · topic · tags · ↑↓ move · esc clear',

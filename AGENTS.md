@@ -73,15 +73,15 @@ string. This was inconsistent for the first fourteen posts — half named a
 system (`에이전트 메모리`), half named a phenomenon (`시간대 경계`,
 `수요 계절성`), which is why the index had no visible axis. The live values:
 
-| `topic` (ko / en)                             | What it covers                                   |
-| --------------------------------------------- | ------------------------------------------------ |
-| `에이전트 메모리` / `Agent memory`            | the memory service                               |
-| `동적 실행 엔진` / `Dynamic execution engine` | user code loaded and served at runtime           |
-| `오픽 앱` / `OPIc app`                        | the author's own mock-test app                   |
-| `지도 인터페이스` / `Map interfaces`          | the transit map work                             |
-| `사주할매` / `Saju Halmae`                    | the author's saju app                            |
-| `세계일주 사이트` / `World trip site`         | the author's backpacking site and its Jev search |
-| `lodelai` / `lodelai`                         | the author's agent-to-agent team messenger       |
+| `topic` (ko / en)                               | What it covers                                     |
+| ----------------------------------------------- | -------------------------------------------------- |
+| `에이전트 메모리` / `Agent memory`              | the memory service                                 |
+| `동적 실행 엔진` / `Dynamic execution engine`   | user code loaded and served at runtime             |
+| `오픽 앱` / `OPIc app`                          | the author's own mock-test app                     |
+| `지도 인터페이스` / `Map interfaces`            | the transit map work                               |
+| `사주할매` / `Saju Halmae`                      | the author's saju app                              |
+| `세계일주 사이트` / `World trip site`           | the author's backpacking site and its Jev search   |
+| `lodelai` / `lodelai`                           | the author's agent-to-agent team messenger         |
 | `에이전트 편집 엔진` / `Agent authoring engine` | the company's agent authoring and execution engine |
 
 Add a new `topic` only for a system that has no home here yet — not for a new
@@ -166,8 +166,11 @@ post. Esc on a query lets the letters leave one at a time before the field
 clears. The hero arrives a word at a time (`.rise` per word, `--stagger: 40ms`
 on the hero), and the theme spreads from the toggle as a circle
 (`themeSpread` in `globals.css`, origin written by `ThemeToggle`).
-There is no tag wall and no topic filter; a topic line is only worth adding
-once a second topic exists.
+Under the search sits one line of topics with their counts (added once there
+were eight of them); pressing one filters by that exact topic, and the axis dims
+the rest. There is still no tag wall. A query is matched word by word, in any
+order. The openings, and with them the serif face, are not loaded until a row is
+first pointed at — keep it that way, it is over half the index's font weight.
 
 Dot size is emphasis: `--indicator-size` is declared per level in
 `post.module.css` (h1 18px, h2 14px, h3 10px, figcaption 7px). Change it there,
@@ -177,6 +180,29 @@ hangs outside the column, so resizing never changes what the reader sees.
 
 The line's action reads "next section" and jumps to the following `h2`, turning
 into "back to top" once the end is reached. Labels live in `src/lib/site.ts`.
+
+### Every SVG diagram is drawn twice
+
+A 760-unit drawing scaled into a phone put its labels at under 4px. So the SVG
+components wrap their drawing in `<Fit>{(narrow) => …}</Fit>`: one layout for
+the frame, one for a phone (~320 units wide, so text stays near its declared
+size), swapped by a media query at 720px. `<Structure>` transposes its grid —
+columns become levels going down, rows become lanes. **A new SVG component needs
+both**; check it at 390px before calling it done. Nothing in the drawing may
+render under 9px.
+
+Author for this too: three rows at most in a `<Structure>`, and edge labels of a
+word or two.
+
+Labels a component carries itself (`채택`, `안 읽힘`) go in `src/lib/site.ts` and
+are read through `useLang()` — a literal in the component shows up in Korean on
+the English page.
+
+### Share cards — automatic
+
+`opengraph-image.tsx` draws one per post and language at build time from the
+frontmatter (`src/lib/og.tsx`): the title, and the year axis with that post's
+tick in the accent. Nothing to author.
 
 ### Prose furniture
 
@@ -246,6 +272,8 @@ Defined in `src/app/globals.css`. Always use the variable, never a literal.
 ```
 --bg #fcfcfc      --ink #0f0f0f       --line #e8e8e8
 --accent  orange, display-p3          one accent, no second colour
+--accent-text  the same orange, darkened — for text; marks keep --accent
+--ink-tertiary  smallest readable grey (AA)   --mark  grey for drawn marks only
 --prose 680px     --frame 960px
 ```
 
@@ -494,6 +522,9 @@ When unsure, drop it. A post is not worth a disclosure.
 content/posts/<slug>/{ko,en}.mdx   posts — the only thing that changes often
 src/lib/posts.ts                   frontmatter parsing, ordering, reading time
 src/lib/site.ts                    site metadata, languages, UI strings
+src/lib/feed.ts, og.tsx            RSS per language, share cards
+src/app/global-not-found.tsx       the 404 — its own document, both languages
+src/proxy.ts                       / → /ko
 src/app/[lang]/page.tsx            index, grouped by type
 src/app/[lang]/[slug]/page.tsx     article shell + minimap
 src/components/diagram/            the explanatory engines
@@ -510,6 +541,7 @@ never need editing.
 ```bash
 npm run dev:kill && npm run dev   # always port 4111
 npm run typecheck
+npm run lint
 npm run build                     # must pass before committing
 npm run prettier
 ```

@@ -31,20 +31,24 @@ export function Header({ lang }: { lang: Lang }) {
           {lang === 'ko' ? site.authorKo : site.author}
         </Link>
 
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-label={t.mainNav[lang]}>
           <a href={site.portfolio} className={styles.navItem}>
             {t.portfolio[lang]}
           </a>
           <a href={site.worldtrip} className={styles.navItem}>
             {t.worldtrip[lang]}
           </a>
-          <Link href={otherHref} className={styles.navItem}>
+          <Link
+            href={otherHref}
+            className={styles.navItem}
+            hrefLang={other}
+            lang={other}
+            aria-label={t.switchLang[lang]}
+          >
             {other.toUpperCase()}
           </Link>
           <span className={styles.sep} aria-hidden />
-          <span className={styles.navItem}>
-            <ThemeToggle label={lang === 'ko' ? '테마 전환' : 'Toggle theme'} />
-          </span>
+          <ThemeToggle label={t.toggleTheme[lang]} className={styles.navItem} />
         </nav>
       </div>
     </header>

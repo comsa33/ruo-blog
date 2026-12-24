@@ -91,6 +91,11 @@
 .msgLabel {
   font-family: var(--font-mono);
   font-size: 10.5px;
+  /* A label crosses lifelines on a phone; the halo breaks them behind it. */
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   fill: var(--ink-tertiary);
   transition:
     fill var(--dur-instant) ease-out,
@@ -199,6 +204,16 @@
     width var(--dur-instant) ease-out;
 }
 
+/* The mark is 3px tall; the target is not. */
+.tick {
+  position: relative;
+}
+.tick::after {
+  content: '';
+  position: absolute;
+  inset: -13px -1.5px;
+}
+
 .tickOn {
   background: var(--accent);
   width: 22px;
@@ -229,7 +244,7 @@
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
   margin-right: 8px;
 }
 

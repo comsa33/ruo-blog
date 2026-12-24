@@ -101,7 +101,7 @@
 .bar {
   height: 1px;
   flex: none;
-  background: var(--ink-tertiary);
+  background: var(--mark);
   width: calc(var(--tick-minor) + var(--near, 0) * 26px);
   transition:
     width var(--dur-instant) ease-out,

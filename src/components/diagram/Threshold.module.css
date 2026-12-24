@@ -50,7 +50,7 @@
 
 .wantBelow {
   fill: color-mix(in srgb, var(--ink-tertiary) 18%, transparent);
-  stroke: var(--ink-tertiary);
+  stroke: var(--mark);
   stroke-width: 1;
 }
 
@@ -85,6 +85,9 @@
 }
 
 .thresholdText {
+  /* The group strokes its line in the accent, and text inherits it — which
+     painted the number over in the colour of its own flag. */
+  stroke: none;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
@@ -172,9 +175,9 @@
 }
 
 .bad .cellValue {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .bad .cellNote {
-  color: var(--accent);
+  color: var(--accent-text);
 }

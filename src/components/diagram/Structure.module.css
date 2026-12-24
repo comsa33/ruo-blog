@@ -15,6 +15,12 @@
   padding: 22px 18px;
 }
 
+@media (max-width: 720px) {
+  .stage {
+    padding: 14px 12px;
+  }
+}
+
 .svg {
   display: block;
   width: 100%;
@@ -65,9 +71,14 @@
     opacity var(--dur-instant) ease-out;
 }
 
+/* The halo is the card's own ground, so a line passing under a label breaks. */
 .edgeLabel {
   font-family: var(--font-mono);
   font-size: 9.5px;
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   fill: var(--ink-tertiary);
   transition: opacity var(--dur-instant) ease-out;
 }
@@ -110,7 +121,7 @@
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
   margin-right: 8px;
 }
 

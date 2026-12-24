@@ -58,7 +58,7 @@ This is the record of that PoC, from September 18 to 22. The test log holds 77 c
     { from: 'orch', to: 'gateway', label: 'tools · tool call' },
     { from: 'orch', to: 'workers', label: 'SendMessage' },
   ]}
-  hint="Hover a node to see its connections and notes."
+  hint="Tap or hover a node to see its connections and notes."
 />
 
 Every turn, the orchestrator pulls its workers' Agent Cards from the catalog and turns them into LLM tools. The tool description is one line, `card name. skill description when to use: when_to_use e.g.: example1 / example2 …`, and at first the only argument was a `query` string. When the LLM picks a tool, the orchestrator sends that worker an A2A `SendMessage` and hands the result back as a tool result. What the FSM's flow and conditions used to do, the LLM now does by reading the cards. Adding a worker means nothing to change in the orchestrator; it shows up in the catalog from the next turn.
@@ -173,7 +173,7 @@ In the 77 conversations in the test log, it never picked the wrong worker. There
       note: 'None of the eight was fixed by rewording an existing card',
     },
   ]}
-  hint="Hover a segment to see what it holds."
+  hint="Tap or hover a segment to see what it holds."
 />
 
 Each fix landed on one worker or one spot in the prompt. When the index catalog acted up, I looked only at the catalog; when attachments failed, only at the attachment worker. In an agent written as an FSM, everything was tied into one flow, and pulling things apart like this was hard.

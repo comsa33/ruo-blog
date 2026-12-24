@@ -76,6 +76,9 @@
   .tag:hover {
     color: var(--ink);
   }
+  .topic:hover {
+    color: var(--accent-text);
+  }
 }
 
 .meta {
@@ -166,7 +169,7 @@
 }
 
 .prose a {
-  color: var(--accent);
+  color: var(--accent-text);
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   transition: border-color var(--dur-instant) ease-out;
 }
@@ -201,7 +204,10 @@
   background: var(--bg-hover);
   border: 1px solid var(--line);
   font-size: 0.88em;
-  word-break: break-all;
+  /* Broken only when it cannot fit a line of its own. break-all cut names one
+     letter from the end — `allowed_agent_id` / `s`. */
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .prose table {
@@ -323,7 +329,7 @@ nav + .footer {
 }
 
 .back:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- Media bleed ----------

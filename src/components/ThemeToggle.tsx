@@ -11,7 +11,7 @@ function subscribe(onChange: () => void) {
 const getSnapshot = () => document.documentElement.dataset.theme ?? 'light';
 const getServerSnapshot = () => 'light';
 
-export function ThemeToggle({ label }: { label: string }) {
+export function ThemeToggle({ label, className }: { label: string; className?: string }) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const toggle = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
@@ -48,7 +48,7 @@ export function ThemeToggle({ label }: { label: string }) {
   }, []);
 
   return (
-    <button type="button" onClick={toggle} aria-label={label} title={label}>
+    <button type="button" onClick={toggle} className={className} aria-label={label} title={label}>
       {theme === 'dark' ? '○' : '●'}
     </button>
   );

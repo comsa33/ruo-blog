@@ -25,14 +25,28 @@ import { useEdgeReveal, useSameHeight } from './useEdgeReveal';
  * here rewrites the query string, so a search survives reload and back.
  */
 
-function matches(post: PostMeta, q: string) {
+const tokensOf = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Every word of the query, in any order and any field: "jev 검색" finds the
+ *  post whose title has one and whose tag is the other. */
+function matches(post: PostMeta, tokens: string[]) {
   const hay = [post.title, post.description, post.topic, ...post.tags].join(' ').toLowerCase();
-  return hay.includes(q.toLowerCase());
+  return tokens.every((token) => hay.includes(token));
+}
+
+/** The topics, the ones with most posts first — ties keep the newer in front. */
+function topicsOf(posts: PostMeta[]) {
+  const counts = new Map<string, number>();
+  for (const p of posts) if (p.topic) counts.set(p.topic, (counts.get(p.topic) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]);
 }
 
 /** The query is marked, not bolded — a weight change would shift the line. */
-function Marked({ text, q }: { text: string; q: string }) {
-  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+function Marked({ text, q: query }: { text: string; q: string }) {
+  const lower = text.toLowerCase();
+  // The whole phrase if it is there, otherwise the first of its words that is.
+  const q = [query.toLowerCase(), ...tokensOf(query)].find((s) => s && lower.includes(s)) ?? '';
+  const i = q ? lower.indexOf(q) : -1;
   if (i < 0) return <>{text}</>;
   return (
     <>
@@ -63,7 +77,7 @@ const SCROLL_INTENT_MS = 180;
  * query is marked word by word — the line is split anyway.
  */
 function Words({ text, q }: { text: string; q?: string }) {
-  const tokens = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
+  const tokens = q ? tokensOf(q) : [];
   return text.split(' ').map((word, i) => {
     const lower = word.toLowerCase();
     const hit = tokens.find((t) => lower.includes(t));
@@ -91,6 +105,7 @@ function Row({
   index,
   i,
   entering,
+  armed,
   onHover,
 }: {
   post: PostMeta;
@@ -102,6 +117,9 @@ function Row({
   /** Entrance order; the rows follow the hero and the axis in. */
   i: number;
   entering: boolean;
+  /** The openings are on the page. They are not until a row is first pointed
+   *  at: they are the index's only serif, and it is over half a megabyte. */
+  armed: boolean;
   /** Absent on devices without hover, so a tap never leaves a row "hovered". */
   onHover?: (i: number) => void;
 }) {
@@ -131,12 +149,12 @@ function Row({
             </span>
           )}
           {/* The keyboard cursor is the travelling dot; the title opens its slot. */}
-          <h3 className={styles.rowTitle} data-dot="" data-dot-active={active || undefined}>
+          <h2 className={styles.rowTitle} data-dot="" data-dot-active={active || undefined}>
             <Marked text={post.title} q={q} />
             <span className={styles.arrow} aria-hidden>
               →
             </span>
-          </h3>
+          </h2>
           {post.description && (
             <div ref={slotRef} className={styles.slot}>
               <p ref={descRef} className={styles.rowDesc}>
@@ -144,7 +162,7 @@ function Row({
               </p>
               {/* The post's first paragraphs, in the summary's place while the
                   row holds the dot. Same lines, same height. */}
-              {post.excerpt && (
+              {armed && post.excerpt && (
                 <>
                   <p className={styles.rowPeek} aria-hidden>
                     <Words text={post.excerpt} />
@@ -189,6 +207,7 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
   // a row has to be rested on for a moment. Without one, the pointer is the
   // scroll: the row on the reading line is the one that holds the dot.
   const [hoverable, setHoverable] = useState<boolean | null>(null);
+  const [armed, setArmed] = useState(false);
   const hoverTimer = useRef(0);
   const listRef = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -201,6 +220,8 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
   }, []);
 
   const hoverAt = (i: number) => {
+    // Now, not when the row turns: the face gets the intent delay to load in.
+    setArmed(true);
     window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(() => setHover(i), HOVER_INTENT_MS);
   };
@@ -230,6 +251,7 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
       }
       if (found === candidate) return;
       candidate = found;
+      if (found >= 0) setArmed(true);
       // The mouse has to rest on a row before it turns; a finger should not be
       // held to a lesser standard. Rows crossed mid-flick never come up at all,
       // so the text only changes where the reader actually stopped.
@@ -283,11 +305,18 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
   }, []);
 
   const query = q.trim();
-  const shown = useMemo(
-    () => (query ? posts.filter((p) => matches(p, query)) : posts),
-    [posts, query],
-  );
-  const active = query && shown.length ? Math.min(sel, shown.length - 1) : -1;
+  const topics = useMemo(() => topicsOf(posts), [posts]);
+  // A topic's exact name means that topic, not every post that mentions it —
+  // so the count beside the name is the number of rows it leaves.
+  const topic = topics.find(([name]) => name === query)?.[0];
+  const shown = useMemo(() => {
+    if (!query) return posts;
+    if (topic) return posts.filter((p) => p.topic === topic);
+    const tokens = tokensOf(query);
+    return posts.filter((p) => matches(p, tokens));
+  }, [posts, query, topic]);
+  // A topic is chosen with the pointer; only a typed query has a keyboard row.
+  const active = query && !topic && shown.length ? Math.min(sel, shown.length - 1) : -1;
   // Where the dot goes: the pointer wins, then an axis pick, then the keyboard.
   const cursor = hover >= 0 ? hover : pinned >= 0 ? pinned : active;
   const shownSlugs = useMemo(() => new Set(shown.map((p) => p.slug)), [shown]);
@@ -419,7 +448,33 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
         )}
       </div>
 
-      {query && <p className={styles.scope}>{t.searchScope[lang]}</p>}
+      {topics.length > 1 && (
+        <div
+          className={`${styles.topics} rise`}
+          style={{ '--i': 4 } as React.CSSProperties}
+          role="group"
+          aria-label={t.topics[lang]}
+        >
+          {topics.map(([name, count]) => (
+            <button
+              key={name}
+              type="button"
+              className={styles.topicButton}
+              aria-pressed={name === topic}
+              onClick={() => {
+                setQ(name === topic ? '' : name);
+                setSel(0);
+                setTouched(true);
+              }}
+            >
+              <span className={styles.topicName}>{name}</span>
+              <span className={styles.topicCount}>{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {query && !topic && <p className={styles.scope}>{t.searchScope[lang]}</p>}
 
       {shown.length ? (
         <ul ref={listRef} className={styles.list} onPointerLeave={hoverable ? hoverOff : undefined}>
@@ -436,11 +491,14 @@ export function PostList({ posts, lang }: { posts: PostMeta[]; lang: Lang }) {
                       key={post.slug}
                       post={post}
                       lang={lang}
-                      q={query}
+                      // The line above already says which topic; marking it
+                      // again on every row would be noise.
+                      q={topic ? '' : query}
                       active={i === cursor}
                       index={i}
-                      i={i + 4}
+                      i={i + 5}
                       entering={!touched}
+                      armed={armed}
                       onHover={hoverable ? hoverAt : undefined}
                     />
                   );

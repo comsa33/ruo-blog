@@ -131,7 +131,7 @@
 }
 
 .rightValue {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .source {

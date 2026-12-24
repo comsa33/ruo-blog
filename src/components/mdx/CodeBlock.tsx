@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { t } from '@/lib/site';
+import { useLang } from '../useLang';
 import styles from './CodeBlock.module.css';
 
 /**
@@ -9,6 +11,7 @@ import styles from './CodeBlock.module.css';
  * notification.
  */
 export function CodeBlock(props: React.ComponentProps<'pre'>) {
+  const lang = useLang();
   const ref = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -30,7 +33,7 @@ export function CodeBlock(props: React.ComponentProps<'pre'>) {
         type="button"
         onClick={copy}
         className={`${styles.copy} ${copied ? styles.copied : ''}`}
-        aria-label="Copy code"
+        aria-label={copied ? t.copied[lang] : t.copyCode[lang]}
       >
         {copied ? '✓' : '⧉'}
       </button>
