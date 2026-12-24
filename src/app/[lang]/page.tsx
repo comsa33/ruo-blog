@@ -91,7 +91,9 @@ function Words({ text, from }: { text: string; from: number }) {
 export default async function IndexPage({ params }: { params: Promise<{ lang: Lang }> }) {
   const { lang } = await params;
   const posts = getPosts(lang);
-  const start = START_HERE.flatMap((slug) => posts.filter((p) => p.slug === slug));
+  const start = START_HERE.flatMap(({ slug, why }) =>
+    posts.filter((p) => p.slug === slug).map((post) => ({ post, why: why[lang] })),
+  );
 
   return (
     <main id="content" className={styles.main}>
@@ -116,10 +118,11 @@ export default async function IndexPage({ params }: { params: Promise<{ lang: La
         >
           <p className={styles.startLabel}>{t.startHere[lang]}</p>
           <ul className={styles.startList}>
-            {start.map((post) => (
+            {start.map(({ post, why }) => (
               <li key={post.slug}>
                 <Link href={`/${lang}/${post.slug}`} className={styles.startLink}>
-                  {post.title}
+                  <span className={styles.startTitle}>{post.title}</span>
+                  <span className={styles.startWhy}>{why}</span>
                 </Link>
               </li>
             ))}

@@ -19,9 +19,18 @@ export const site = {
  * most, and not simply the newest — those are already at the top of the list.
  */
 export const START_HERE = [
-  'two-and-a-half-years-of-agent-platforms',
-  'people-are-the-bottleneck',
-  'measuring-abuse-then-doing-nothing',
+  {
+    slug: 'two-and-a-half-years-of-agent-platforms',
+    why: { ko: '이 글들을 쓴 사람', en: 'who writes these' },
+  },
+  {
+    slug: 'people-are-the-bottleneck',
+    why: { ko: '안전장치를 빼기로 한 이유', en: 'why I took a safeguard out' },
+  },
+  {
+    slug: 'measuring-abuse-then-doing-nothing',
+    why: { ko: '아무것도 안 하기로 한 이유', en: 'why I decided to do nothing' },
+  },
 ];
 
 export const LANGS = ['ko', 'en'] as const;

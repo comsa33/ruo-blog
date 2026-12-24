@@ -5,7 +5,7 @@
 }
 
 .hero {
-  padding: 88px 0 40px;
+  padding: 72px 0 32px;
   max-width: var(--prose);
 }
 
@@ -27,20 +27,34 @@
   color: var(--ink-secondary);
 }
 
-/* Three titles and nothing else. The list below already has their topics, dates
-   and summaries; this only says where to begin. */
+/*
+ * Where to begin: a title and why it is worth opening. The rows answer to the
+ * pointer the way the list's rows do, and share its left edge; the label is the
+ * list's month marker — in the sheet's margin once there is one, above the rows
+ * before that (see .rail in PostList.module.css).
+ */
 .start {
-  display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
-  align-items: baseline;
-  margin-bottom: 44px;
+  position: relative;
+  margin-bottom: 36px;
 }
 
 .startLabel {
+  margin-bottom: 6px;
   font-family: var(--font-mono);
   font-size: 11.5px;
+  line-height: 1.5;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--ink-tertiary);
+}
+
+@media (min-width: 1360px) {
+  .startLabel {
+    position: absolute;
+    top: 9px;
+    right: calc(100% + 32px);
+    margin: 0;
+  }
 }
 
 .startList {
@@ -48,32 +62,48 @@
 }
 
 .startLink {
-  display: inline-block;
-  padding: 5px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  margin: 0 -12px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--dur-instant) ease-out;
+}
+
+.startTitle {
   font-size: 15px;
   line-height: 1.5;
   /* So a title that wraps on a phone does not leave one syllable behind. */
   text-wrap: balance;
-  border-radius: var(--radius-sm);
   transition: color var(--dur-instant) ease-out;
+}
+
+.startWhy {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-tertiary);
 }
 
 @media (hover: hover) {
   .startLink:hover {
+    background: var(--bg-hover);
+  }
+  .startLink:hover .startTitle {
     color: var(--accent-text);
   }
 }
 
 @media (max-width: 640px) {
-  .start {
-    grid-template-columns: minmax(0, 1fr);
-    margin-bottom: 32px;
+  .hero {
+    padding: 48px 0 28px;
   }
-  .startLabel {
-    margin-bottom: 4px;
+  .start {
+    margin-bottom: 24px;
   }
   .startLink {
-    padding: 10px 0;
+    padding-block: 7px;
   }
 }
 
