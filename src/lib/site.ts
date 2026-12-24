@@ -13,6 +13,26 @@ export const site = {
   },
 } as const;
 
+/**
+ * Where a first-time reader is sent: who the author is, then two decisions that
+ * were the author's own. Slugs; the index shows them under the hero. Three at
+ * most, and not simply the newest — those are already at the top of the list.
+ */
+export const START_HERE = [
+  {
+    slug: 'two-and-a-half-years-of-agent-platforms',
+    why: { ko: '이 글들을 쓴 사람', en: 'who writes these' },
+  },
+  {
+    slug: 'people-are-the-bottleneck',
+    why: { ko: '안전장치를 빼기로 한 이유', en: 'why I took a safeguard out' },
+  },
+  {
+    slug: 'measuring-abuse-then-doing-nothing',
+    why: { ko: '아무것도 안 하기로 한 이유', en: 'why I decided to do nothing' },
+  },
+];
+
 export const LANGS = ['ko', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 
@@ -39,6 +59,7 @@ export const t = {
   search: { ko: '검색', en: 'Search' },
   found: { ko: '건', en: ' found' },
   noMatch: { ko: '일치하는 글이 없습니다.', en: 'Nothing matches.' },
+  startHere: { ko: '처음 오셨다면', en: 'Start here' },
   topics: { ko: '토픽으로 거르기', en: 'Filter by topic' },
   skip: { ko: '본문으로 건너뛰기', en: 'Skip to content' },
   mainNav: { ko: '주 메뉴', en: 'Main' },
