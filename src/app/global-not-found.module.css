@@ -1,0 +1,72 @@
+.main {
+  padding: 0 24px 96px;
+}
+
+.inner {
+  max-width: var(--prose);
+  margin: 0 auto;
+  padding-top: 112px;
+}
+
+/* The accent hairline a post puts under its topic. */
+.code {
+  display: inline-block;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.section {
+  margin-top: 40px;
+}
+
+.section + .section {
+  margin-top: 72px;
+}
+
+.title {
+  font-size: 21px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.list {
+  margin-top: 20px;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 -12px;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--dur-instant) ease-out;
+}
+
+.date,
+.back {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+}
+
+.back {
+  display: inline-block;
+  padding: 16px 0;
+  transition: color var(--dur-instant) ease-out;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--bg-hover);
+  }
+  .back:hover {
+    color: var(--accent-text);
+  }
+}

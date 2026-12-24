@@ -1,10 +1,18 @@
-import { dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { FlatCompat } from '@eslint/eslintrc';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTypescript from 'eslint-config-next/typescript';
 
-const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
-
-export default [
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
-  { ignores: ['.next/**', 'node_modules/**'] },
+const config = [
+  ...nextVitals,
+  ...nextTypescript,
+  {
+    rules: {
+      // Off on purpose. Pages are prerendered, so anything only the browser
+      // knows — ?q=, whether there is a hover — has to be read after hydration
+      // and set from an effect. That is the case this rule flags here.
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
+  { ignores: ['.next/**', 'node_modules/**', '.omc/**'] },
 ];
+
+export default config;

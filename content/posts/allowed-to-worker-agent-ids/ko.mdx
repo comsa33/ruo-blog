@@ -111,7 +111,7 @@ draft: false
     { from: 'a2a', to: 'worker', label: 'SendMessage' },
     { from: 'reg', to: 'a2a', label: '카드', dashed: true },
   ]}
-  hint="노드에 커서를 올리면 연결과 설명이 나타납니다."
+  hint="노드를 누르거나 가리키면 연결과 설명이 나타납니다."
 />
 
 카드를 등록하고 고치는 API도 이 전제에 맞춰 옮겨졌다. 처음에는 호출 API와 같은 `/a2a` 아래에 있어서, 게이트웨이가 `/a2a/*`를 통째로 붙이면 인증 없는 변경 API까지 딸려 나가게 되어 있었다. 코드 리뷰를 거치면서 `/a2a-registry`, `/internal/a2a-registry`를 지나 `/_a2a`로 갔다. `/a2a-registry`는 nginx나 Envoy처럼 경로를 문자열 접두어로 비교하는 곳에서 `/a2a`에 걸리고, `internal`은 고객사가 에이전트 이름으로 쓰고 있을 수 있는 흔한 단어라서였다. 에이전트 이름이 경로를 가리는 문제는 [Mount 접두어 매칭](/ko/mounted-but-unreachable) 때 이미 겪었다.

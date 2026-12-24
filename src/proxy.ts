@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  * language segment — so the redirect that used to be `app/page.tsx` happens
  * here instead, before routing.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL('/ko', request.url));
 }
 

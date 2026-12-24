@@ -101,7 +101,7 @@
 .bar {
   height: 1px;
   flex: none;
-  background: var(--ink-tertiary);
+  background: var(--mark);
   width: calc(var(--tick-minor) + var(--near, 0) * 26px);
   transition:
     width var(--dur-instant) ease-out,
@@ -230,6 +230,15 @@
   /* The margin the button was insetting into is gone; keep a gutter instead. */
   .action {
     right: 16px;
+  }
+}
+
+/* Below this the button reaches into the 680px column. See `tuck`. */
+@media (max-width: 900px) {
+  .root[data-tucked] .action:not(:focus-visible) {
+    opacity: 0;
+    transform: translateX(8px);
+    pointer-events: none;
   }
 }
 

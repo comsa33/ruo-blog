@@ -111,7 +111,7 @@ With the list no longer blocking calls, a worker that isn't in your catalog can 
     { from: 'a2a', to: 'worker', label: 'SendMessage' },
     { from: 'reg', to: 'a2a', label: 'cards', dashed: true },
   ]}
-  hint="Hover a node to see its connections and notes."
+  hint="Tap or hover a node to see its connections and notes."
 />
 
 The API for registering and editing cards moved to fit the same premise. It used to sit under the same `/a2a` as the call API, so if the gateway exposed `/a2a/*` wholesale, the unauthenticated write API would go out with it. Through code review it went from `/a2a-registry` to `/internal/a2a-registry` to `/_a2a`. `/a2a-registry` still matches `/a2a` wherever paths are compared as string prefixes, as in nginx or Envoy, and `internal` is a common enough word that a customer might already be using it as an agent name. An agent name hiding a path is something I'd already run into with [Mount prefix matching](/en/mounted-but-unreachable).

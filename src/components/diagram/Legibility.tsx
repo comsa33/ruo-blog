@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { t } from '@/lib/site';
+import { useLang } from '../useLang';
 import styles from './Legibility.module.css';
 
 export type Shape = {
@@ -37,6 +39,7 @@ export function Legibility({
   readableAt,
   note,
 }: Props) {
+  const lang = useLang();
   const [key, setKey] = useState(shapes[0].key);
   const shape = shapes.find((s) => s.key === key) ?? shapes[0];
 
@@ -91,7 +94,8 @@ export function Legibility({
               <span className={styles.metaPx}>{p.px}px</span>
             </div>
             <div className={`${styles.verdict} ${p.span < readableAt ? styles.unreadable : ''}`}>
-              경로 {p.span.toFixed(1)}px · {p.span < readableAt ? '안 읽힘' : '읽힘'}
+              {t.route[lang]} {p.span.toFixed(1)}px ·{' '}
+              {p.span < readableAt ? t.unreadable[lang] : t.readable[lang]}
             </div>
           </div>
         ))}

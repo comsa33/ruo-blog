@@ -121,6 +121,81 @@
   color: var(--ink-tertiary);
 }
 
+/* ---------- Topics ---------- */
+
+/*
+ * One line of names in the label's own type — no pills. The one that is on
+ * takes the ink and the accent hairline, which is how a post's header already
+ * marks its topic. On a phone the line runs off the edge and scrolls.
+ */
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 6px -10px 0;
+}
+
+.topicButton {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  /* Padding, not gap — the row has no dead areas. */
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--ink-tertiary);
+  transition:
+    color var(--dur-instant) ease-out,
+    transform var(--dur-instant) ease-out;
+}
+
+.topicButton:active {
+  transform: scale(0.96);
+}
+
+.topicName {
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--dur-instant) ease-out;
+}
+
+.topicCount {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.topicButton[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.topicButton[aria-pressed='true'] .topicName {
+  border-bottom-color: var(--accent);
+}
+
+@media (hover: hover) {
+  .topicButton:hover {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 640px) {
+  .topics {
+    flex-wrap: nowrap;
+    /* Out to the screen's edge, so a cut-off name says there is more. */
+    margin: 4px -24px 0;
+    padding: 0 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topics::-webkit-scrollbar {
+    display: none;
+  }
+  .topicButton {
+    padding: 14px 10px;
+  }
+}
+
 /* Marked, not bolded — weight would shift the line. */
 .mark {
   background: var(--accent-soft);
@@ -204,7 +279,7 @@
     filter: blur(1.2px);
   }
   .row:hover .rowTitle {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .row:hover .rowTopic {
     color: var(--ink-secondary);
@@ -248,9 +323,12 @@
 .arrow {
   display: inline-block;
   margin-left: 6px;
+  /* Takes no width, so a title that just fits its line is not followed by an
+     empty one holding an invisible arrow. */
+  margin-right: calc(-1em - 8px);
   opacity: 0;
   transform: translateX(-3px);
-  color: var(--accent);
+  color: var(--accent-text);
   transition:
     opacity var(--dur-instant) ease-out,
     transform var(--dur-instant) ease-out;

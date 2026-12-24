@@ -51,7 +51,7 @@
   line-height: 1.1;
   letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .metricLabel {
@@ -66,7 +66,7 @@
   margin: 32px 0;
 }
 
-.figure img {
+.figure button > img {
   display: block;
   width: 100%;
   height: auto;
@@ -89,7 +89,7 @@
   margin-inline: auto;
 }
 
-.screens img {
+.screens > button {
   flex: 1 1 0;
   min-width: 0;
 }

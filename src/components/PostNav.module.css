@@ -13,7 +13,7 @@
    topic, or simply the one next to it in time. Without it the block is a pair
    of links the reader has to account for themselves. */
 .kind {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .kind::after {

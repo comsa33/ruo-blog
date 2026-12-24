@@ -70,7 +70,7 @@ Structure first. The memory service doesn't own the transcript. The transcript l
     { from: 'worker', to: 'store', label: 'extract' },
     { from: 'store', to: 'agent', label: 'recall' },
   ]}
-  hint="Hover a node to reveal its connections."
+  hint="Tap or hover a node to reveal its connections."
 />
 
 Not replicating the transcript was the best early decision we made. Retention, deletion requests, and the boundary of personal data all stay the problem of one store. The cost is that the worker has to re-read the original every time.
@@ -106,7 +106,7 @@ Counting tokens killed it.
       note: 'The only thing we are here to process. 2% of the input.',
     },
   ]}
-  hint="Hover a segment or a row for detail."
+  hint="Tap or hover a segment or a row for detail."
 />
 
 We were resending 98% of the input every time to process 2%, so I decided to batch turns and share the fixed cost across them.

@@ -4,7 +4,7 @@
  */
 .term {
   position: relative;
-  border-bottom: 1px dashed var(--ink-tertiary);
+  border-bottom: 1px dashed var(--mark);
   cursor: help;
   transition: border-color var(--dur-instant) ease-out;
 }

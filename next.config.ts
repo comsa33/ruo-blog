@@ -3,6 +3,9 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   pageExtensions: ['ts', 'tsx', 'mdx'],
+  // The root layout is under [lang], so an unmatched address has no layout to
+  // render a not-found page in. app/global-not-found.tsx is its own document.
+  experimental: { globalNotFound: true },
   // The views route checks that a slug is a real post by looking at the
   // content directory at request time, so it must ship with the function.
   outputFileTracingIncludes: { '/api/views/[slug]': ['./content/posts/**'] },
@@ -29,7 +32,7 @@ const withMDX = createMDX({
         'rehype-pretty-code',
         {
           // One theme per colour scheme; CSS decides which one is visible.
-          theme: { light: 'github-light', dark: 'github-dark' },
+          theme: { light: 'github-light-high-contrast', dark: 'github-dark' },
           defaultLang: 'text',
           keepBackground: false,
         },

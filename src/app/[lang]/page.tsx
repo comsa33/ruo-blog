@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import { getPosts } from '@/lib/posts';
 import { PostList } from '@/components/PostList';
-import { site, t, LANGS, type Lang } from '@/lib/site';
+import { feedPath, site, t, LANGS, type Lang } from '@/lib/site';
 import styles from './page.module.css';
 
 export async function generateMetadata({
@@ -16,12 +16,23 @@ export async function generateMetadata({
     description: site.description[lang],
     alternates: {
       canonical: `/${lang}`,
+      // Next replaces `alternates` whole rather than merging it with the
+      // layout's, so the feed has to be named on every page that sets one.
+      types: { 'application/rss+xml': `${site.url}${feedPath(lang)}` },
       languages: {
         ...Object.fromEntries(LANGS.map((l) => [l, `${site.url}/${l}`])),
         // Whoever matches neither gets the Korean index, which is what `/`
         // redirects to as well.
         'x-default': `${site.url}/ko`,
       },
+    },
+    openGraph: {
+      type: 'website',
+      title: site.title[lang],
+      description: site.description[lang],
+      siteName: site.title[lang],
+      locale: lang === 'ko' ? 'ko_KR' : 'en_US',
+      url: `${site.url}/${lang}`,
     },
   };
 }
@@ -81,7 +92,7 @@ export default async function IndexPage({ params }: { params: Promise<{ lang: La
   const posts = getPosts(lang);
 
   return (
-    <main className={styles.main}>
+    <main id="content" className={styles.main}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(blogSchema(lang, posts)) }}

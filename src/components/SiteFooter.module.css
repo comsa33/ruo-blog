@@ -16,7 +16,8 @@
   gap: 6px;
   font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--ink-tertiary);
+  /* One step up from tertiary: this sits on the page grey, not on the sheet. */
+  color: var(--ink-secondary);
 }
 
 .brand {

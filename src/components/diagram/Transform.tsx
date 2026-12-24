@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { t } from '@/lib/site';
+import { useLang } from '../useLang';
 import styles from './Transform.module.css';
 
 export type OutLine = { text: string; attr?: string };
@@ -21,13 +23,8 @@ type Props = {
   variants: Variant[];
 };
 
-export function Transform({
-  caption,
-  inputLabel = '입력',
-  input,
-  outputLabel = '추출된 기억',
-  variants,
-}: Props) {
+export function Transform({ caption, inputLabel, input, outputLabel, variants }: Props) {
+  const lang = useLang();
   const [key, setKey] = useState(variants[0].key);
   const active = variants.find((v) => v.key === key) ?? variants[0];
 
@@ -36,7 +33,7 @@ export function Transform({
       <div className={styles.caption}>{caption}</div>
 
       <div className={styles.panel}>
-        <div className={styles.panelLabel}>{inputLabel}</div>
+        <div className={styles.panelLabel}>{inputLabel ?? t.input[lang]}</div>
         <div className={styles.block}>
           {input.map((l, i) => (
             <div key={i}>
@@ -62,7 +59,7 @@ export function Transform({
 
       <div className={styles.outWrap}>
         <div className={styles.out} key={key}>
-          <div className={styles.panelLabel}>{outputLabel}</div>
+          <div className={styles.panelLabel}>{outputLabel ?? t.output[lang]}</div>
           <div className={styles.outBlock}>
             {active.output.map((o, i) => (
               <div key={i} className={styles.line}>
@@ -73,7 +70,7 @@ export function Transform({
           </div>
           <div className={styles.verdict}>
             <span className={`${styles.badge} ${active.bad ? styles.badgeBad : styles.badgeGood}`}>
-              {active.bad ? '실패' : '통과'}
+              {active.bad ? t.failed[lang] : t.passed[lang]}
             </span>
             {active.verdict}
           </div>

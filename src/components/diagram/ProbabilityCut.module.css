@@ -90,7 +90,7 @@
 }
 
 .chosenLine {
-  stroke: var(--ink-tertiary);
+  stroke: var(--mark);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
